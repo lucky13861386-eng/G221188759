@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-Hant" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans TC"; font-weight: 400; src: url("fonts/NotoSansTC-Regular.otf"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 700; src: url("fonts/NotoSansTC-Bold.otf"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("fonts/NotoSansTC-Black.otf"); }
+      @font-face { font-family: "Noto Color Emoji"; src: url("fonts/NotoColorEmoji.ttf"); }
+
+      /* StillFlow 配色（brands/still-flow/brand.md） */
+      :root {
+        --bg: #22302a; --ink: #f3efe6; --hi: #ffffff; --muted: #b4bfb6;
+        --r1: #d98b7a; --r2: #c9a66b; --r3: #e8c9a0; --r4: #7e9a8b;
+        --soft: rgba(243, 239, 230, 0.1);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      body { font-family: "Noto Sans TC", "Noto Color Emoji", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+      #root { position: relative; width: 1080px; height: 1920px; background: var(--bg); overflow: hidden; }
+      .scene { position: absolute; inset: 0; }
+      .abs { position: absolute; }
+      .emo { font-family: "Noto Color Emoji", sans-serif; line-height: 1; }
+
+      .bgimg { position: absolute; inset: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      .scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,28,24,0.74) 0%, rgba(20,28,24,0.5) 50%, rgba(20,28,24,0.88) 100%); }
+
+      .title { left: 70px; right: 70px; top: 300px; font-size: 118px; font-weight: 900; letter-spacing: 0.02em; line-height: 1.22; }
+      .lead  { left: 70px; right: 70px; font-size: 92px; font-weight: 900; line-height: 1.3; text-wrap: balance; }
+      .sub   { left: 70px; right: 70px; font-size: 48px; font-weight: 700; color: var(--muted); }
+      .pill {
+        display: inline-flex; align-items: center; gap: 14px; white-space: nowrap;
+        background: var(--r3); color: var(--bg); border-radius: 999px;
+        padding: 14px 40px; font-size: 44px; font-weight: 900; line-height: 1.2;
+      }
+      .card {
+        background: var(--soft); border-radius: 40px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center;
+      }
+      .footnote { left: 90px; right: 90px; text-align: center; font-size: 33px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+
+      /* 嗅覺路線（S5） */
+      .node {
+        width: 250px; height: 250px; border-radius: 40px; background: var(--soft);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+        font-size: 44px; font-weight: 900; color: var(--ink);
+      }
+      .node .emo { font-size: 110px; }
+
+      /* 呼吸圓（S9） */
+      .breath {
+        width: 520px; height: 520px; border-radius: 50%;
+        background: radial-gradient(circle at 50% 42%, rgba(232,201,160,0.5), rgba(232,201,160,0.08) 70%);
+        border: 6px solid var(--r3);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      }
+
+      /* 字幕 */
+      #captions { position: absolute; left: 76px; right: 76px; top: 1392px; height: 205px; }
+      #captions p {
+        position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+        text-align: center; font-size: 69px; font-weight: 700; line-height: 1.35; text-wrap: balance; opacity: 0;
+        text-shadow: 0 3px 18px rgba(0,0,0,0.45);
+      }
+      #captions .kw { color: var(--r3); font-weight: 900; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="57.66" data-width="1080" data-height="1920">
+
+      <audio id="voice" src="silent.m4a" data-start="0" data-duration="57.66" data-track-index="9" data-volume="1"></audio>
+
+      <!-- S1：開場（0–4.80）森林背景＋標題 -->
+      <section id="g1" class="clip scene" data-start="0" data-duration="4.80" data-track-index="1">
+        <img class="bgimg" src="assets/forest.jpg" alt="" />
+        <div class="scrim"></div>
+        <div id="s1-sub" class="abs sub" style="top:230px;color:var(--ink);text-shadow:0 4px 22px rgba(0,0,0,0.85)">StillFlow</div>
+        <h1 id="s1-title" class="abs title" style="color:var(--r3);text-shadow:0 6px 28px rgba(0,0,0,0.9)">就像進到<br/>森林一樣</h1>
+        <div id="s1-leaf" class="abs emo" style="right:90px;top:560px;font-size:120px">🌿</div>
+      </section>
+
+      <!-- S2：字幕（4.80–7.64） -->
+      <section id="g2" class="clip scene" data-start="4.80" data-duration="2.84" data-track-index="1">
+        <div id="s2-leaf" class="abs emo" style="left:0;right:0;top:620px;text-align:center;font-size:150px">🌿</div>
+      </section>
+
+      <!-- S3：香味飄出（7.64–11.38） -->
+      <section id="g3" class="clip scene" data-start="7.64" data-duration="3.74" data-track-index="1">
+        <div id="s3-bottle" class="abs" style="right:160px;top:600px;width:200px;height:320px">
+          <div class="abs" style="left:72px;top:0;width:56px;height:56px;background:#5a4733;border-radius:12px 12px 4px 4px"></div>
+          <div class="abs" style="left:58px;top:50px;width:84px;height:28px;background:#6b513a;border-radius:6px"></div>
+          <div class="abs" style="left:18px;top:74px;width:164px;height:240px;border-radius:36px;background:linear-gradient(100deg,#c79a5c 0%,#a5783f 48%,#7c5a33 100%)"></div>
+          <div class="abs" style="left:38px;top:96px;width:20px;height:196px;border-radius:12px;background:rgba(255,255,255,0.22)"></div>
+          <div class="abs" style="left:0;right:0;top:150px;text-align:center;font-size:72px;font-weight:900;color:#f3efe6">🌿</div>
+        </div>
+        <div id="s3-w1" class="abs" style="left:560px;top:600px;width:70px;height:70px;border-radius:50%;background:radial-gradient(circle,rgba(232,201,160,0.7),rgba(232,201,160,0) 70%)"></div>
+        <div id="s3-w2" class="abs" style="left:380px;top:690px;width:110px;height:110px;border-radius:50%;background:radial-gradient(circle,rgba(232,201,160,0.55),rgba(232,201,160,0) 70%)"></div>
+        <div id="s3-w3" class="abs" style="left:210px;top:620px;width:64px;height:64px;border-radius:50%;background:radial-gradient(circle,rgba(232,201,160,0.75),rgba(232,201,160,0) 70%)"></div>
+      </section>
+
+      <!-- S4：肩膀鬆開（11.38–14.00） -->
+      <section id="g4" class="clip scene" data-start="11.38" data-duration="2.62" data-track-index="1">
+        <div id="s4-card" class="abs card" style="left:240px;top:560px;width:600px;height:420px">
+          <span class="emo" style="font-size:170px">💆‍♀️</span>
+          <span style="font-size:56px;font-weight:900;color:var(--r4)">肩膀，鬆一下</span>
+        </div>
+      </section>
+
+      <!-- S5：嗅覺→大腦路線（14.00–22.58） -->
+      <section id="g5" class="clip scene" data-start="14.00" data-duration="8.58" data-track-index="1">
+        <h1 id="s5-title" class="abs title" style="top:220px;font-size:72px">氣味，直接通到情緒腦</h1>
+        <div id="s5-n1" class="abs node" style="left:95px;top:720px"><span class="emo">👃</span>鼻腔</div>
+        <div id="s5-n2" class="abs node" style="left:415px;top:720px"><span class="emo">🫧</span>嗅球</div>
+        <div id="s5-n3" class="abs node" style="left:735px;top:720px"><span class="emo">🧠</span>情緒腦</div>
+        <svg class="abs" style="left:0;top:0" width="1080" height="1920" viewBox="0 0 1080 1920">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="#e8c9a0" />
+            </marker>
+          </defs>
+          <line id="s5-l1" x1="345" y1="845" x2="415" y2="845" stroke="#e8c9a0" stroke-width="10" stroke-linecap="round" marker-end="url(#ah)" />
+          <line id="s5-l2" x1="665" y1="845" x2="735" y2="845" stroke="#e8c9a0" stroke-width="10" stroke-linecap="round" marker-end="url(#ah)" />
+        </svg>
+        <div id="s5-fast" class="abs pill" style="left:0;right:0;top:1080px;width:fit-content;margin:0 auto;background:var(--r4);color:var(--bg)">比一句「加油」還快</div>
+        <div id="s5-fn" class="abs footnote" style="top:1210px">氣味訊號會連到大腦的情緒區（出處見 sources.md）</div>
+      </section>
+
+      <!-- S6：情緒放下（22.58–25.42） -->
+      <section id="g6" class="clip scene" data-start="22.58" data-duration="2.84" data-track-index="1">
+        <div id="s6-glow" class="abs" style="left:290px;top:560px;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(232,201,160,0.55),rgba(232,201,160,0) 70%)"></div>
+        <div id="s6-txt" class="abs lead" style="top:720px;text-align:center">把情緒<br/>輕輕放下來</div>
+      </section>
+
+      <!-- S7：字幕過渡（25.42–27.60） -->
+      <section id="g7" class="clip scene" data-start="25.42" data-duration="2.18" data-track-index="1">
+        <div id="s7-emo" class="abs emo" style="left:0;right:0;top:640px;text-align:center;font-size:130px">✨</div>
+      </section>
+
+      <!-- S8：精油小練習（27.60–32.00）精油背景＋安全提醒 -->
+      <section id="g8" class="clip scene" data-start="27.60" data-duration="4.40" data-track-index="1">
+        <img class="bgimg" src="assets/oil.jpg" alt="" style="opacity:0.5" />
+        <div class="scrim"></div>
+        <div id="s8-card" class="abs card" style="left:190px;top:470px;width:700px;height:360px">
+          <span class="emo" style="font-size:120px">💧</span>
+          <span style="font-size:52px;font-weight:900">滴一滴在紙巾，輕摀口鼻</span>
+        </div>
+      </section>
+
+      <!-- S9：呼吸圓（32.00–39.47） -->
+      <section id="g9" class="clip scene" data-start="32.00" data-duration="7.47" data-track-index="1">
+        <div id="s9-circle" class="abs breath" style="left:280px;top:540px">
+          <span style="font-size:60px;font-weight:900;color:var(--r3)">吸 4 秒</span>
+          <span style="font-size:60px;font-weight:900;color:var(--ink)">吐 6 秒</span>
+        </div>
+        <div id="s9-fn" class="abs footnote" style="top:1180px">吐氣慢一點，身體比較容易放鬆（出處見 sources.md）</div>
+      </section>
+
+      <!-- S10：字幕（39.47–42.09） -->
+      <section id="g10" class="clip scene" data-start="39.47" data-duration="2.62" data-track-index="1">
+        <div id="s10-txt" class="abs lead" style="top:700px;text-align:center;color:var(--r3)">就這一次，<br/>先照顧你自己</div>
+      </section>
+
+      <!-- S11：品牌卡（42.09–47.78） -->
+      <section id="g11" class="clip scene" data-start="42.09" data-duration="5.69" data-track-index="1">
+        <div id="s11-leaf" class="abs emo" style="left:0;right:0;top:470px;text-align:center;font-size:120px">🌿</div>
+        <div id="s11-name" class="abs" style="left:0;right:0;top:640px;text-align:center;font-size:96px;font-weight:900;color:var(--r3)">StillFlow</div>
+        <div id="s11-sub" class="abs sub" style="top:790px;text-align:center;font-size:54px">以前是芳療師，現在更想好好聽你說話</div>
+      </section>
+
+      <!-- S12：字幕鋪陳（47.78–50.84） -->
+      <section id="g12" class="clip scene" data-start="47.78" data-duration="3.06" data-track-index="1">
+        <div id="s12-emo" class="abs emo" style="left:0;right:0;top:640px;text-align:center;font-size:120px">🤍</div>
+      </section>
+
+      <!-- S13：CTA（50.84–57.66）文字由 project.json 填入 -->
+      <section id="g13" class="clip scene" data-start="50.84" data-duration="6.82" data-track-index="1">
+        <div id="s13-q" class="abs" data-cta="question" style="left:70px;right:70px;top:300px;text-align:center;font-size:72px;font-weight:900;line-height:1.3;text-wrap:balance;color:var(--ink)">今天忙到現在，有誰好好聽你說過話嗎？</div>
+        <div id="s13-card" class="abs" style="left:110px;top:640px;width:860px;height:360px;border-radius:48px;background:var(--hi);color:var(--bg);display:flex;align-items:center;justify-content:center;gap:28px">
+          <span class="emo" style="font-size:100px">💬</span>
+          <span style="font-size:78px;font-weight:900">留言</span>
+          <span id="s13-kw" data-cta="keyword" style="display:inline-block;background:var(--r3);border-radius:40px;padding:10px 44px;font-size:120px;font-weight:900;line-height:1.15">精油</span>
+        </div>
+        <div id="s13-act" class="abs" data-cta="action-tail" style="left:70px;right:70px;top:1070px;text-align:center;font-size:56px;font-weight:700;color:var(--r3)">領取給忙碌的你的 3 分鐘精油紓壓練習！</div>
+      </section>
+
+      <!-- 安全提醒：橫跨精油練習段（S8–S9），停留夠久 -->
+      <div id="safety" class="clip abs footnote" data-start="27.70" data-duration="11.50" data-track-index="4" style="top:1662px;font-size:30px">精油需稀釋；孕婦、嬰幼兒、蠶豆症、過敏體質與寵物使用前先諮詢；原液勿直接塗抹皮膚</div>
+
+      <!-- 字幕（prepare-composition.py 依 transcript.srt 產生）；CTA 大字出現後隱藏，避免重複 -->
+      <div id="captions" class="clip" data-start="0" data-duration="57.66" data-track-index="5" data-hide-from="50.84">
+        <!-- CAPTIONS:BEGIN -->
+        <p data-s="0.60" data-e="2.82">為什麼聞到喜歡的味道</p>
+        <p data-s="2.82" data-e="5.00">整個人就覺得放鬆？</p>
+        <p data-s="5.00" data-e="7.84">我跟你說，這不是你的錯覺</p>
+        <p data-s="7.84" data-e="10.07">有時候只是一個喜歡的</p>
+        <p data-s="10.07" data-e="11.58">香味飄過來</p>
+        <p data-s="11.58" data-e="14.20">緊繃的肩膀就鬆了一下</p>
+        <p data-s="14.20" data-e="15.76">因為氣味的訊號</p>
+        <p data-s="15.76" data-e="17.31">會直接傳到大腦</p>
+        <p data-s="17.31" data-e="19.27">裡管情緒的地方</p>
+        <p data-s="19.27" data-e="21.04">所以香氣有時候比</p>
+        <p data-s="21.04" data-e="22.78">一句「加油」還快</p>
+        <p data-s="22.78" data-e="25.62">就幫你把情緒輕輕放下來</p>
+        <p data-s="25.62" data-e="27.80">今晚你可以試試看</p>
+        <p data-s="27.80" data-e="30.47" style="font-size:68px">滴一滴喜歡的<span class="kw">精油</span>在紙巾上</p>
+        <p data-s="30.47" data-e="32.20">輕輕摀住口鼻</p>
+        <p data-s="32.20" data-e="33.53">慢慢吸氣四秒</p>
+        <p data-s="33.53" data-e="35.71">再更慢地吐氣六秒</p>
+        <p data-s="35.71" data-e="36.82">吐氣慢一點</p>
+        <p data-s="36.82" data-e="39.67">身體比較容易切換到放鬆</p>
+        <p data-s="39.67" data-e="42.29">就這一次，先照顧你自己</p>
+        <p data-s="42.29" data-e="42.96">我是 StillFlow</p>
+        <p data-s="42.96" data-e="44.69">以前是芳療師</p>
+        <p data-s="44.69" data-e="46.02">現在更想做的</p>
+        <p data-s="46.02" data-e="47.98">是好好聽你說話</p>
+        <p data-s="47.98" data-e="51.04">如果今天沒有人好好聽你說</p>
+        <p data-s="51.04" data-e="51.93">留言「<span class="kw">精油</span>」</p>
+        <p data-s="51.93" data-e="54.16">送你一份給忙碌的你的</p>
+        <p data-s="54.16" data-e="56.56">三分鐘<span class="kw">精油</span>紓壓練習</p>
+        <!-- CAPTIONS:END -->
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      const fadeUp  = (s, t) => tl.fromTo(s, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t);
+      const fadeIn  = (s, t) => tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "none" }, t);
+      const pop     = (s, t) => tl.fromTo(s, { opacity: 0, y: -40, scale: 0.7 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "back.out(2)" }, t);
+      const grow    = (s, t) => tl.fromTo(s, { opacity: 0, scaleX: 0, transformOrigin: "0% 50%" }, { opacity: 1, scaleX: 1, duration: 0.4, ease: "power2.out" }, t);
+      const breathe = (s, t, end, scale) => {
+        const n = Math.max(1, Math.floor((end - t) / 2.0));
+        tl.to(s, { scale, duration: 1.0, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t);
+      };
+
+      // S1（0–4.80）標題第 0 格就在（縮圖）
+      fadeIn("#s1-sub", 0.2);
+      tl.fromTo("#s1-title", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" }, 0.0);
+      fadeIn("#s1-leaf", 0.9);
+
+      // S2（4.80–7.64）
+      pop("#s2-leaf", 5.0);
+
+      // S3（7.64–11.38）香氣飄出
+      pop("#s3-bottle", 7.9);
+      fadeUp("#s3-w1", 8.7);
+      fadeUp("#s3-w2", 9.3);
+      fadeUp("#s3-w3", 9.9);
+
+      // S4（11.38–14.00）
+      pop("#s4-card", 11.7);
+
+      // S5（14.00–22.58）嗅覺路線
+      fadeUp("#s5-title", 14.1);
+      pop("#s5-n1", 14.9);
+      grow("#s5-l1", 15.5);
+      pop("#s5-n2", 15.9);
+      grow("#s5-l2", 16.5);
+      pop("#s5-n3", 16.9);
+      fadeIn("#s5-fn", 17.6);
+      pop("#s5-fast", 19.4);
+
+      // S6（22.58–25.42）
+      fadeIn("#s6-glow", 22.7);
+      fadeUp("#s6-txt", 22.9);
+
+      // S7（25.42–27.60）
+      pop("#s7-emo", 25.7);
+
+      // S8（27.60–32.00）精油練習
+      pop("#s8-card", 27.9);
+
+      // S9（32.00–39.47）呼吸圓
+      fadeIn("#s9-circle", 32.2);
+      breathe("#s9-circle", 32.6, 39.3, 1.12);
+      fadeIn("#s9-fn", 33.2);
+
+      // S10（39.47–42.09）
+      fadeUp("#s10-txt", 39.8);
+
+      // S11（42.09–47.78）品牌卡
+      fadeIn("#s11-leaf", 42.3);
+      fadeUp("#s11-name", 42.8);
+      fadeUp("#s11-sub", 44.7);
+
+      // S12（47.78–50.84）
+      pop("#s12-emo", 48.1);
+
+      // S13 CTA（50.84–57.66）
+      fadeUp("#s13-q", 51.0);
+      pop("#s13-card", 52.4);
+      breathe("#s13-kw", 53.0, 57.5, 1.08);
+      fadeUp("#s13-act", 53.6);
+
+      // 字幕：每則在 data-s 出現、data-e 消失（CTA 後隱藏）
+      const hideFrom = +document.getElementById("captions").dataset.hideFrom || Infinity;
+      document.querySelectorAll("#captions p").forEach((p) => {
+        const s = +p.dataset.s, e = Math.min(+p.dataset.e, hideFrom);
+        if (s >= hideFrom) return;
+        tl.set(p, { opacity: 1 }, s);
+        tl.set(p, { opacity: 0 }, e);
+      });
+
+      tl.set({}, {}, 57.66);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
