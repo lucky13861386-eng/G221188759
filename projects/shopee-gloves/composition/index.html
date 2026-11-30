@@ -8,48 +8,28 @@
       @font-face { font-family: "Noto Sans TC"; font-weight: 400; src: url("fonts/NotoSansTC-Regular.otf"); }
       @font-face { font-family: "Noto Sans TC"; font-weight: 700; src: url("fonts/NotoSansTC-Bold.otf"); }
       @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("fonts/NotoSansTC-Black.otf"); }
-      @font-face { font-family: "Noto Color Emoji"; src: url("fonts/NotoColorEmoji.ttf"); }
 
       :root {
-        --bg: #20242b; --ink: #f2efe6; --hi: #ffffff; --muted: #c2ccd6;
-        --safety: #ff7a18; --hiviz: #ffd21e; --steel: #5b7183;
-        --soft: rgba(242, 239, 230, 0.09);
+        --bg: #f2efe7; --ink: #262a2f; --muted: #6b7178; --accent: #e8631a; --card: #ffffff; --line: rgba(0,0,0,0.10);
       }
       * { margin: 0; padding: 0; box-sizing: border-box; }
       html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
-      body {
-        font-family: "Noto Sans TC", "Noto Color Emoji", sans-serif;
-        color: var(--ink);
-        -webkit-font-smoothing: antialiased;
-      }
+      body { font-family: "Noto Sans TC", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
       #root { position: relative; width: 1080px; height: 1920px; background: var(--bg); overflow: hidden; }
       .scene { position: absolute; inset: 0; }
       .abs { position: absolute; }
-      .emo { font-family: "Noto Color Emoji", sans-serif; line-height: 1; }
-      .photo { border-radius: 40px; object-fit: cover; box-shadow: 0 24px 64px rgba(0,0,0,0.45); border: 6px solid rgba(255,255,255,0.08); }
 
-      .title { left: 50px; right: 50px; top: 140px; font-size: 118px; font-weight: 900; letter-spacing: 0.01em; line-height: 1.18; text-align: center; }
-      .pill {
-        display: inline-flex; align-items: center; gap: 16px; white-space: nowrap;
-        background: var(--hi); color: var(--bg); border-radius: 999px;
-        padding: 20px 52px; font-size: 62px; font-weight: 900; line-height: 1.2;
-      }
-      .chip {
-        border-radius: 32px; background: var(--soft);
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-        font-size: 70px; font-weight: 900; color: var(--ink);
-      }
-      .chip .emo { font-size: 128px; }
-      .footnote { left: 60px; right: 60px; text-align: center; font-size: 48px; font-weight: 700; color: var(--muted); }
+      .title { left: 60px; right: 60px; top: 170px; font-size: 118px; font-weight: 900; line-height: 1.15; text-align: center; }
+      .sub { left: 60px; right: 60px; text-align: center; font-size: 56px; font-weight: 700; color: var(--muted); }
+      .photo { background: var(--card); border-radius: 40px; object-fit: contain; padding: 18px; box-shadow: 0 20px 55px rgba(0,0,0,0.14); }
+      .footnote { left: 60px; right: 60px; text-align: center; font-size: 42px; font-weight: 700; color: var(--muted); }
 
-      /* 字幕：年長觀眾，放大加粗 */
-      #captions { position: absolute; left: 36px; right: 36px; top: 1320px; height: 270px; }
+      #captions { position: absolute; left: 50px; right: 50px; top: 1600px; height: 220px; }
       #captions p {
-        position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-        text-align: center; font-size: 90px; font-weight: 900; line-height: 1.22; text-wrap: balance; opacity: 0;
-        text-shadow: 0 3px 20px rgba(0,0,0,0.6);
+        position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center;
+        text-align: center; font-size: 88px; font-weight: 900; line-height: 1.2; text-wrap: balance; opacity: 0; color: var(--ink);
       }
-      #captions .kw { color: var(--hiviz); }
+      #captions .kw { color: var(--accent); }
     </style>
   </head>
   <body>
@@ -57,58 +37,46 @@
 
       <audio id="a-roll-audio" src="silent.m4a" data-start="0" data-duration="22.9" data-track-index="9" data-volume="1"></audio>
 
-      <!-- S1：痛點（0–7.3） -->
+      <!-- S1：開場（0–7.3） -->
       <section id="g1" class="clip scene" data-start="0" data-duration="7.3" data-track-index="1">
-        <h1 id="s1-title" class="abs title">手套，又破了？</h1>
-        <img id="s1-photo" class="abs photo" src="product.png" style="left:300px;top:420px;width:480px;height:480px" />
-        <div id="s1-tear" class="abs pill" style="left:0;right:0;top:1020px;justify-content:center;background:var(--safety);color:var(--bg)">
-          <span class="emo" style="font-size:60px">💢</span>沒幾天就破一隻
-        </div>
+        <h1 id="s1-title" class="abs title">手套，一直破？</h1>
+        <img id="s1-photo" class="abs photo" src="product.png" style="left:230px;top:420px;width:620px;height:620px" />
       </section>
 
       <!-- S2：商品（7.3–13.35） -->
       <section id="g2" class="clip scene" data-start="7.3" data-duration="6.05" data-track-index="1">
-        <h1 id="s2-title" class="abs title" style="top:110px;font-size:96px">這款不錯</h1>
-        <div id="s2-sales" class="abs pill" style="left:0;right:0;top:290px;justify-content:center;background:var(--hiviz);color:var(--bg)">
-          <span class="emo" style="font-size:58px">🔥</span>月銷 9,000+ 雙
-        </div>
-        <img id="s2-photo" class="abs photo" src="product.png" style="left:265px;top:460px;width:550px;height:550px" />
-        <div id="s2-review" class="abs pill" style="left:0;right:0;top:1090px;justify-content:center">
-          <span class="emo" style="font-size:56px">⭐</span>評價也不錯
-        </div>
+        <h1 id="s2-title" class="abs title" style="top:150px;font-size:100px">這款不錯</h1>
+        <img id="s2-photo" class="abs photo" src="product.png" style="left:240px;top:400px;width:600px;height:600px" />
+        <div id="s2-info" class="abs sub" style="top:1070px;color:var(--ink);font-size:60px">月銷 9,000+ 雙　·　評價不錯</div>
       </section>
 
-      <!-- S3：特點（13.35–16.25） -->
+      <!-- S3：賣點（13.35–16.25） -->
       <section id="g3" class="clip scene" data-start="13.35" data-duration="2.9" data-track-index="1">
-        <h1 class="abs title" style="top:250px;font-size:96px">為什麼好用</h1>
-        <div id="s3-c1" class="abs chip" style="left:60px;top:480px;width:300px;height:360px"><span class="emo">✋</span>止滑</div>
-        <div id="s3-c2" class="abs chip" style="left:390px;top:480px;width:300px;height:360px"><span class="emo">🛡️</span>耐磨</div>
-        <div id="s3-c3" class="abs chip" style="left:720px;top:480px;width:300px;height:360px"><span class="emo">💨</span>透氣</div>
+        <div id="s3-pts" class="abs" style="left:0;right:0;top:620px;text-align:center;font-size:110px;font-weight:900;line-height:1.1">
+          <span style="color:var(--accent)">止滑</span><span style="color:var(--line)"> · </span>耐磨<span style="color:var(--line)"> · </span><span style="color:var(--accent)">透氣</span>
+        </div>
+        <div id="s3-sub" class="abs sub" style="top:800px">戴整天也不悶</div>
       </section>
 
       <!-- S4：價格（16.25–19.15） -->
       <section id="g4" class="clip scene" data-start="16.25" data-duration="2.9" data-track-index="1">
-        <img id="s4-photo" class="abs photo" src="product.png" style="left:390px;top:230px;width:300px;height:300px" />
-        <div id="s4-price" class="abs" style="left:0;right:0;top:620px;text-align:center;line-height:1.02">
-          <span style="font-size:76px;font-weight:700">一雙才</span>
-          <div style="font-size:220px;font-weight:900;color:var(--hiviz)">十幾塊</div>
+        <img id="s4-photo" class="abs photo" src="product.png" style="left:380px;top:230px;width:320px;height:320px" />
+        <div id="s4-price" class="abs" style="left:0;right:0;top:640px;text-align:center;line-height:1.02">
+          <span style="font-size:72px;font-weight:700">一雙才</span>
+          <div style="font-size:210px;font-weight:900;color:var(--accent)">十幾塊</div>
         </div>
-        <div id="s4-ship" class="abs pill" style="left:0;right:0;top:1010px;justify-content:center;background:var(--safety);color:var(--bg)">
-          <span class="emo" style="font-size:60px">🚚</span>還隔日到
-        </div>
+        <div id="s4-ship" class="abs sub" style="top:1010px;color:var(--ink)">還隔日到貨</div>
       </section>
 
       <!-- S5：CTA（19.15–22.9） -->
       <section id="g5" class="clip scene" data-start="19.15" data-duration="3.75" data-track-index="1">
-        <img id="s5-photo" class="abs photo" src="product.png" style="left:410px;top:210px;width:260px;height:260px" />
-        <div id="s5-arrow" class="abs emo" style="left:0;right:0;top:530px;text-align:center;font-size:150px">👇</div>
-        <div id="s5-cta" class="abs" style="left:120px;top:760px;width:840px;height:230px;border-radius:52px;background:var(--safety);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:108px;font-weight:900">
+        <img id="s5-photo" class="abs photo" src="product.png" style="left:390px;top:220px;width:300px;height:300px" />
+        <div id="s5-cta" class="abs" style="left:150px;top:720px;width:780px;height:220px;border-radius:40px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:100px;font-weight:900">
           點商品看看
         </div>
-        <div id="s5-disc" class="abs footnote" style="top:1090px">蝦皮分潤推薦，你的價格一樣</div>
+        <div id="s5-disc" class="abs footnote" style="top:1030px">蝦皮分潤推薦，你的價格一樣</div>
       </section>
 
-      <!-- 字幕（prepare-composition.py 依 transcript.srt 填入） -->
       <div id="captions" class="clip" data-start="0" data-duration="22.9" data-track-index="5" data-hide-from="19.15">
         <!-- CAPTIONS:BEGIN -->
         <p data-s="0.60" data-e="2.50">做工的都知道</p>
@@ -126,39 +94,28 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      const fadeUp = (s, t) => tl.fromTo(s, { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, t);
+      const fadeIn = (s, t) => tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: "none" }, t);
 
-      const fadeUp = (s, t) => tl.fromTo(s, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, t);
-      const pop = (s, t) => tl.fromTo(s, { opacity: 0, y: -70, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(2.2)" }, t);
-      const fadeIn = (s, t) => tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "none" }, t);
-      const breathe = (s, t, end, scale = 1.03) => {
-        const n = Math.max(1, Math.floor((end - t) / 1.1));
-        tl.to(s, { scale, duration: 0.55, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t);
-      };
-
-      breathe("#s1-photo", 0.4, 4.6, 1.03);
-      pop("#s1-tear", 4.9);
-
-      gsap.set(["#s2-sales", "#s2-photo", "#s2-review"], { opacity: 0 });
-      pop("#s2-sales", 7.6);
-      fadeUp("#s2-photo", 8.1);
-      fadeUp("#s2-review", 10.5);
-
-      gsap.set(["#s3-c1", "#s3-c2", "#s3-c3"], { opacity: 0 });
-      pop("#s3-c1", 13.5);
-      pop("#s3-c2", 13.85);
-      pop("#s3-c3", 14.2);
-
+      // S1
+      fadeIn("#s1-photo", 0.0);
+      // S2
+      gsap.set(["#s2-info"], { opacity: 0 });
+      fadeUp("#s2-info", 10.3);
+      // S3
+      gsap.set(["#s3-pts", "#s3-sub"], { opacity: 0 });
+      fadeUp("#s3-pts", 13.5);
+      fadeUp("#s3-sub", 14.3);
+      // S4
       gsap.set(["#s4-photo", "#s4-price", "#s4-ship"], { opacity: 0 });
-      fadeUp("#s4-photo", 16.35);
-      pop("#s4-price", 16.8);
+      fadeIn("#s4-photo", 16.35);
+      fadeUp("#s4-price", 16.8);
       fadeUp("#s4-ship", 17.6);
-
-      gsap.set(["#s5-photo", "#s5-arrow", "#s5-cta", "#s5-disc"], { opacity: 0 });
-      fadeUp("#s5-photo", 19.4);
-      fadeUp("#s5-arrow", 19.9);
-      pop("#s5-cta", 20.2);
-      breathe("#s5-cta", 20.8, 22.7, 1.035);
-      fadeIn("#s5-disc", 20.5);
+      // S5
+      gsap.set(["#s5-photo", "#s5-cta", "#s5-disc"], { opacity: 0 });
+      fadeIn("#s5-photo", 19.4);
+      fadeUp("#s5-cta", 20.0);
+      fadeIn("#s5-disc", 20.6);
 
       const hideFrom = +document.getElementById("captions").dataset.hideFrom || Infinity;
       document.querySelectorAll("#captions p").forEach((p) => {
