@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-Hant" data-resolution="portrait">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <!-- GSAP 由 prepare-composition.py 從 node_modules 複製（不走 CDN） -->
+    <script src="vendor/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Noto Sans TC"; font-weight: 400; src: url("fonts/NotoSansTC-Regular.otf"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 700; src: url("fonts/NotoSansTC-Bold.otf"); }
+      @font-face { font-family: "Noto Sans TC"; font-weight: 900; src: url("fonts/NotoSansTC-Black.otf"); }
+      @font-face { font-family: "Noto Color Emoji"; src: url("fonts/NotoColorEmoji.ttf"); }
+
+      :root {
+        --bg: #20242b; --ink: #f2efe6; --hi: #ffffff; --muted: #9aa6b2;
+        --safety: #ff7a18; --hiviz: #ffd21e; --steel: #5b7183;
+        --soft: rgba(242, 239, 230, 0.09);
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      body {
+        font-family: "Noto Sans TC", "Noto Color Emoji", sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+      }
+      #root { position: relative; width: 1080px; height: 1920px; background: var(--bg); overflow: hidden; }
+      .scene { position: absolute; inset: 0; }
+      .abs { position: absolute; }
+      .emo { font-family: "Noto Color Emoji", sans-serif; line-height: 1; }
+
+      .title { left: 65px; right: 65px; top: 170px; font-size: 104px; font-weight: 900; letter-spacing: 0.01em; line-height: 1.2; text-align: center; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 14px; white-space: nowrap;
+        background: var(--hi); color: var(--bg); border-radius: 999px;
+        padding: 16px 44px; font-size: 48px; font-weight: 900; line-height: 1.2;
+      }
+      .card {
+        background: var(--soft); border-radius: 44px;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+        text-align: center;
+      }
+      .chip {
+        border-radius: 32px; background: var(--soft);
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+        font-size: 52px; font-weight: 900; color: var(--ink);
+      }
+      .chip .emo { font-size: 120px; }
+      .footnote { left: 76px; right: 76px; text-align: center; font-size: 38px; font-weight: 700; color: var(--muted); }
+
+      /* 字幕（無聲模式：字幕是主角） */
+      #captions { position: absolute; left: 76px; right: 76px; top: 1380px; height: 210px; }
+      #captions p {
+        position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+        text-align: center; font-size: 72px; font-weight: 900; line-height: 1.3; text-wrap: balance; opacity: 0;
+        text-shadow: 0 3px 18px rgba(0,0,0,0.45);
+      }
+      #captions .kw { color: var(--hiviz); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="22.9" data-width="1080" data-height="1920">
+
+      <audio id="a-roll-audio" src="silent.m4a" data-start="0" data-duration="22.9" data-track-index="9" data-volume="1"></audio>
+
+      <!-- S1：痛點（0–7.3） -->
+      <section id="g1" class="clip scene" data-start="0" data-duration="7.3" data-track-index="1">
+        <h1 id="s1-title" class="abs title">手套，又破了？</h1>
+        <div id="s1-glove" class="abs emo" style="left:0;right:0;top:560px;text-align:center;font-size:360px">🧤</div>
+        <div id="s1-tear" class="abs pill" style="left:0;right:0;top:1040px;justify-content:center;background:var(--safety);color:var(--bg)">
+          <span class="emo" style="font-size:52px">💢</span>沒幾天就磨破一隻
+        </div>
+      </section>
+
+      <!-- S2：商品（7.3–13.35） -->
+      <section id="g2" class="clip scene" data-start="7.3" data-duration="6.05" data-track-index="1">
+        <h1 id="s2-title" class="abs title" style="top:150px;font-size:88px">這款不錯</h1>
+        <div id="s2-sales" class="abs pill" style="left:0;right:0;top:360px;justify-content:center;background:var(--hiviz);color:var(--bg)">
+          <span class="emo" style="font-size:48px">🔥</span>月銷 9,000+ 雙
+        </div>
+        <div id="s2-card" class="abs card" style="left:240px;top:500px;width:600px;height:470px">
+          <span class="emo" style="font-size:230px">🧤</span>
+          <span style="font-size:72px;font-weight:900">PU 止滑手套</span>
+        </div>
+        <div id="s2-review" class="abs pill" style="left:0;right:0;top:1030px;justify-content:center;font-size:44px">
+          <span class="emo" style="font-size:44px">⭐</span>評價也不錯
+        </div>
+      </section>
+
+      <!-- S3：特點（13.35–16.25） -->
+      <section id="g3" class="clip scene" data-start="13.35" data-duration="2.9" data-track-index="1">
+        <h1 class="abs title" style="top:300px;font-size:84px">為什麼好用</h1>
+        <div id="s3-c1" class="abs chip" style="left:70px;top:520px;width:290px;height:340px"><span class="emo">✋</span>止滑</div>
+        <div id="s3-c2" class="abs chip" style="left:395px;top:520px;width:290px;height:340px"><span class="emo">🛡️</span>耐磨</div>
+        <div id="s3-c3" class="abs chip" style="left:720px;top:520px;width:290px;height:340px"><span class="emo">💨</span>透氣</div>
+      </section>
+
+      <!-- S4：價格（16.25–19.15） -->
+      <section id="g4" class="clip scene" data-start="16.25" data-duration="2.9" data-track-index="1">
+        <div id="s4-price" class="abs" style="left:0;right:0;top:500px;text-align:center;line-height:1.1">
+          <span style="font-size:60px;font-weight:700">一雙才</span>
+          <div style="font-size:200px;font-weight:900;color:var(--hiviz)">十幾塊</div>
+        </div>
+        <div id="s4-ship" class="abs pill" style="left:0;right:0;top:880px;justify-content:center;background:var(--safety);color:var(--bg)">
+          <span class="emo" style="font-size:52px">🚚</span>還隔日到
+        </div>
+      </section>
+
+      <!-- S5：CTA（19.15–22.9） -->
+      <section id="g5" class="clip scene" data-start="19.15" data-duration="3.75" data-track-index="1">
+        <div id="s5-arrow" class="abs emo" style="left:0;right:0;top:470px;text-align:center;font-size:200px">👇</div>
+        <div id="s5-cta" class="abs" style="left:150px;top:760px;width:780px;height:230px;border-radius:52px;background:var(--safety);color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:92px;font-weight:900">
+          點商品看看
+        </div>
+        <div id="s5-disc" class="abs footnote" style="top:1120px">蝦皮分潤推薦，你的價格一樣</div>
+      </section>
+
+      <!-- 字幕（prepare-composition.py 依 transcript.srt 填入） -->
+      <div id="captions" class="clip" data-start="0" data-duration="22.9" data-track-index="5" data-hide-from="19.15">
+        <!-- CAPTIONS:BEGIN -->
+        <p data-s="0.60" data-e="2.50">做工的都知道</p>
+        <p data-s="2.50" data-e="4.90">手套根本是消耗品</p>
+        <p data-s="4.90" data-e="7.30">沒幾天就磨破一隻</p>
+        <p data-s="7.30" data-e="10.45">最近看到這款PU止滑手套</p>
+        <p data-s="10.45" data-e="13.35">蠻多人在用 評價也不錯</p>
+        <p data-s="13.35" data-e="16.25">止滑耐磨 戴整天也不悶</p>
+        <p data-s="16.25" data-e="19.15">一雙才十幾塊 還隔日到</p>
+        <p data-s="19.15" data-e="21.80">有在找的 點商品看看</p>
+        <!-- CAPTIONS:END -->
+      </div>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      const fadeUp = (s, t) => tl.fromTo(s, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.45, ease: "power2.out" }, t);
+      const slideIn = (s, t) => tl.fromTo(s, { opacity: 0, x: -54 }, { opacity: 1, x: 0, duration: 0.45, ease: "power2.out" }, t);
+      const pop = (s, t) => tl.fromTo(s, { opacity: 0, y: -70, scale: 0.6 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(2.2)" }, t);
+      const fadeIn = (s, t) => tl.fromTo(s, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: "none" }, t);
+      const breathe = (s, t, end, scale = 1.03) => {
+        const n = Math.max(1, Math.floor((end - t) / 1.1));
+        tl.to(s, { scale, duration: 0.55, ease: "sine.inOut", yoyo: true, repeat: n * 2 - 1 }, t);
+      };
+
+      // S1（0–7.3）：標題第 0 格就在；手套呼吸；破損 pill 後出現
+      breathe("#s1-glove", 0.4, 4.6, 1.04);
+      pop("#s1-tear", 4.9);
+
+      // S2（7.3–13.35）
+      gsap.set(["#s2-sales", "#s2-card", "#s2-review"], { opacity: 0 });
+      fadeUp("#s2-card", 7.5);
+      pop("#s2-sales", 8.2);
+      fadeUp("#s2-review", 10.5);
+
+      // S3（13.35–16.25）
+      gsap.set(["#s3-c1", "#s3-c2", "#s3-c3"], { opacity: 0 });
+      pop("#s3-c1", 13.5);
+      pop("#s3-c2", 13.85);
+      pop("#s3-c3", 14.2);
+
+      // S4（16.25–19.15）
+      gsap.set(["#s4-price", "#s4-ship"], { opacity: 0 });
+      pop("#s4-price", 16.4);
+      fadeUp("#s4-ship", 17.4);
+
+      // S5（19.15–22.9）
+      gsap.set(["#s5-arrow", "#s5-cta", "#s5-disc"], { opacity: 0 });
+      fadeUp("#s5-arrow", 19.4);
+      pop("#s5-cta", 19.9);
+      breathe("#s5-cta", 20.5, 22.7, 1.04);
+      fadeIn("#s5-disc", 20.4);
+
+      // 字幕：每則在 data-s 出現、data-e 消失；data-hide-from 之後不顯示
+      const hideFrom = +document.getElementById("captions").dataset.hideFrom || Infinity;
+      document.querySelectorAll("#captions p").forEach((p) => {
+        const s = +p.dataset.s, e = Math.min(+p.dataset.e, hideFrom);
+        if (s >= hideFrom) return;
+        tl.set(p, { opacity: 1 }, s);
+        tl.set(p, { opacity: 0 }, e);
+      });
+
+      tl.set({}, {}, 22.9);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
