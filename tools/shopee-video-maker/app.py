@@ -674,6 +674,10 @@ def main(argv=None) -> int:
         load_table(Path(read_state()["table"]))
     if port_busy(a.port):
         print("蝦爆已經在這台電腦背景執行中，不用再開。手機直接打開「蝦爆」APP 即可。")
+        if a.open_qr:  # 還是給手機網址／QR Code（用 Chrome「加到主畫面」的備案）
+            url = f"{'http' if a.http else 'https'}://{lan_ip()}:{a.port}/?t={TOKEN}"
+            print(f"手機網頁版：{url}")
+            show_qr(url)
         return 0
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     host = lan_ip() if a.host == "0.0.0.0" else a.host
