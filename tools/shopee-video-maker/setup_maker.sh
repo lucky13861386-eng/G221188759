@@ -17,7 +17,7 @@ pipi jieba 2>/dev/null || {
     && cp -r "$tmp"/jieba-*/jieba "$(python3 -c 'import site;print(site.getsitepackages()[0])')"/ ; }
 pipi --no-deps kokoro-onnx
 pipi --no-deps --ignore-requires-python "misaki==0.9.4"
-pipi onnxruntime soundfile pypinyin pypinyin-dict cn2an addict regex espeakng-loader phonemizer-fork || echo "!! 配音套件安裝失敗"
+pipi onnxruntime soundfile pypinyin pypinyin-dict cn2an addict regex espeakng-loader phonemizer-fork ordered-set || echo "!! 配音套件安裝失敗"
 
 echo "== 3/4 下載 AI 配音模型（約 380MB，只有第一次）"
 mkdir -p models
