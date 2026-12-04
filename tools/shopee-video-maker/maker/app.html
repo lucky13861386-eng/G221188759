@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>蝦爆</title>
 <style>
 :root{
@@ -309,7 +311,12 @@ ul.rules li{margin:4px 0}
 </div></div>
 
 <script>
-const T = new URLSearchParams(location.search).get("t") || "";
+const T = (() => {  // 密碼：網址有就記住；從主畫面圖示打開（網址沒有密碼）就用記住的
+  const q = new URLSearchParams(location.search).get("t");
+  try { if (q) localStorage.setItem("xb_token", q); return q || localStorage.getItem("xb_token") || ""; } catch (e) { return q || ""; }
+})();
+const NATIVE = window.XiaBao || null;  // 在手機「蝦爆」APP 裡打開時才有（分享、複製、下載交給 APP 處理）
+if (NATIVE) document.documentElement.classList.add("native");
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const api = (p, o = {}) => fetch(p, {...o, headers: {...(o.headers || {}), "X-Token": T}}).then(async r => {
@@ -332,6 +339,12 @@ function go(t) {
   if (t === "lib") loadLib(); if (t === "rep") loadRep(); if (t === "set") renderSettings();
 }
 $$(".tabbar button").forEach(b => b.onclick = () => go(b.dataset.tab));
+window.xbBack = () => {  // 手機返回鍵：先關掉彈出視窗，再回到「選品」，都沒有才離開 APP
+  const open = $$(".sheet-bg").find(x => !x.classList.contains("hide"));
+  if (open) { open.classList.add("hide"); return true; }
+  if (tab !== "pick") { go("pick"); return true; }
+  return false;
+};
 
 /* ---------- 狀態 ---------- */
 async function load() {
@@ -444,6 +457,7 @@ function poll() { clearTimeout(poller); poller = setTimeout(async () => { const 
 const FILES = {}, PENDING = {}, CHECK = {};
 function fileName(x) { return `${x.folder.replace(/[\/]/g, "_")}.mp4`; }
 function prefetch(x) {
+  if (NATIVE) return null;
   if (!x.has_video || FILES[x.folder] || PENDING[x.folder]) return PENDING[x.folder];
   PENDING[x.folder] = fetch(`${x.video}?t=${T}&v=${x.v}`).then(r => r.blob())
     .then(b => (FILES[x.folder] = new File([b], fileName(x), {type: "video/mp4"}))).catch(() => { delete PENDING[x.folder]; });
@@ -451,6 +465,7 @@ function prefetch(x) {
 }
 function canShareFile(f) { try { return !!(navigator.share && navigator.canShare && navigator.canShare({files: [f]})); } catch (e) { return false; } }
 function copy(text) {
+  if (NATIVE) { NATIVE.copy(String(text)); return; }
   try { if (navigator.clipboard && isSecureContext) { navigator.clipboard.writeText(text); return; } } catch (e) {}
   const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
   document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length); document.execCommand("copy"); ta.remove();
@@ -518,7 +533,16 @@ async function libClick(e, rows) {
   if (d.st != null) { await post("/api/status", {folder: rows[d.st].folder, status: d.to}); toast(`已改成「${d.to}」`, 2500); loadLib(); return; }
   if (d.share != null) return share(rows[d.share], b);
 }
+window.xbShared = folder => {  // APP 跳出分享選單後回呼
+  post("/api/shared", {folder}).catch(() => {});
+  toast("<b>說明文字已複製。</b><br>在蝦皮：說明欄長按「貼上」→ 加入商品（小橘袋）→ 打開【AI 生成影片標記】→ 發佈。<br>發佈後回來按「標記已發佈」。", 12000);
+};
 function share(x, btn) {
+  if (NATIVE) {
+    NATIVE.share(new URL(`${x.video}?t=${T}&dl=1`, location.href).href, x.desc, fileName(x), x.folder);
+    btn.textContent = "準備影片中…"; setTimeout(() => { btn.textContent = "一鍵分享到蝦皮"; }, 4000);
+    return;
+  }
   copy(x.desc);  // 先複製說明文字（不能等，手機規定分享要在「按下的當下」）
   const f = FILES[x.folder];
   if (!f) { btn.textContent = "影片準備中…"; btn.disabled = true; prefetch(x).then(() => { btn.disabled = false; btn.textContent = "準備好了，再按一次"; }); return; }

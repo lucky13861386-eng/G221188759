@@ -270,5 +270,22 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(res.status, "skipped")
 
 
+class PairTest(unittest.TestCase):
+    def test_pair_rules(self):
+        import app
+        old_read, old_started = app.read_state, app.STARTED
+        try:
+            self.assertFalse(app.pair_allowed("8.8.8.8")[0])  # 外面網路不能配對
+            app.read_state = lambda: {}
+            self.assertTrue(app.pair_allowed("192.168.1.20")[0])  # 第一支手機
+            app.read_state = lambda: {"paired": True}
+            app.STARTED = 0
+            self.assertFalse(app.pair_allowed("192.168.1.20")[0])  # 已配對、開機超過 15 分鐘
+            app.STARTED = __import__("time").time()
+            self.assertTrue(app.pair_allowed("192.168.1.20")[0])  # 剛開機
+        finally:
+            app.read_state, app.STARTED = old_read, old_started
+
+
 if __name__ == "__main__":
     unittest.main()
