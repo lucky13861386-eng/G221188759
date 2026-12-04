@@ -270,5 +270,28 @@ class EndToEndTest(unittest.TestCase):
         self.assertEqual(res.status, "skipped")
 
 
+class VideoTipsTest(unittest.TestCase):
+    """依站內短影音建議（docs/影片重點_站內短影音.md）加的檢查。"""
+
+    def test_low_res_photo_unusable(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "small.jpg"
+            Image.new("RGB", (400, 400), (200, 180, 160)).save(p)
+            self.assertFalse(checks.check_image(p).usable)
+
+    def test_background_not_blurred_photo(self):
+        img = Image.new("RGB", (900, 900), (220, 120, 60))
+        bg = render.background(img)
+        self.assertEqual(bg.size, (render.W, render.H))
+
+    def test_new_rules(self):
+        rules = json.loads((HERE / "compliance_rules.json").read_text(encoding="utf-8"))
+        import re
+        outside = next(r for r in rules["text_rules"] if r["id"] == "outside")["pattern"]
+        sensitive = next(r for r in rules["product_rules"] if r["id"] == "sensitive")["pattern"]
+        self.assertTrue(re.search(outside, "留言+1 偷偷給你優惠連結"))
+        self.assertTrue(re.search(sensitive, "開運招財水晶手環"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,6 +28,7 @@ CARD_RADIUS = 36
 SUB_BOX = (50, 1360, 1030, 1560)
 FADE_FRAMES = 4
 ZOOM = 0.035
+MAX_UPSCALE = 1.25  # 商品照最多放大 1.25 倍，避免畫面模糊被判 AI 低品質
 
 FONT_DIR = TOOL_DIR.parent.parent / "fonts"
 FONT_BOLD = FONT_DIR / "NotoSansTC-Bold.otf"
@@ -215,11 +216,21 @@ def _vignette() -> Image.Image:
 
 
 def background(img: Image.Image) -> Image.Image:
-    s = max(W / img.width, H / img.height) * 1.08
-    big = img.resize((int(img.width * s) + 1, int(img.height * s) + 1), Image.BILINEAR)
-    l, t = (big.width - W) // 2, (big.height - H) // 2
-    bg = big.crop((l, t, l + W, t + H)).filter(ImageFilter.GaussianBlur(50))
-    bg = Image.blend(bg, Image.new("RGB", (W, H), (18, 18, 20)), 0.38).convert("RGBA")
+    """乾淨的漸層底色（取商品照的主色調）。
+
+    不再用「照片放大＋模糊」當背景：2025 年起蝦皮嚴抓 AI 影片，畫面有模糊、變形容易被判違規扣分
+    （見 docs/影片重點_站內短影音.md）。漸層底色清楚、不糊、也不會變形。
+    """
+    small = img.convert("RGB").resize((24, 24), Image.BILINEAR)
+    px = sorted(small.getdata(), key=lambda c: sum(c))
+    mid = px[len(px) // 4: len(px) * 3 // 4] or px
+    r, g, b = (sum(c[i] for c in mid) // len(mid) for i in range(3))
+    top = tuple(int(v * 0.42 + 18 * 0.58) for v in (r, g, b))
+    bot = tuple(int(v * 0.12 + 14 * 0.88) for v in (r, g, b))
+    import numpy as _np
+    y = _np.linspace(0, 1, H, dtype=_np.float32)[:, None, None]
+    grad = (_np.array(top, _np.float32) * (1 - y) + _np.array(bot, _np.float32) * y)
+    bg = Image.fromarray(_np.repeat(grad, W, axis=1).astype(_np.uint8), "RGB").convert("RGBA")
     bg.alpha_composite(_vignette())
     return bg.convert("RGB")
 
@@ -254,7 +265,7 @@ def product_frame(img: Image.Image, scale: float) -> tuple[Image.Image, tuple[in
     """商品照完整放進商品區（contain），再乘 scale；超出商品區的部分裁掉，不會壓到字。"""
     x0, y0, x1, y1 = PRODUCT_BOX
     bw, bh = x1 - x0, y1 - y0
-    s = min(bw / img.width, bh / img.height) * scale
+    s = min(bw / img.width, bh / img.height, MAX_UPSCALE) * scale  # 小照片不硬放大（放大會糊）
     w, h = max(1, int(img.width * s)), max(1, int(img.height * s))
     im = img.resize((w, h), Image.BILINEAR)
     cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
