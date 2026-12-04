@@ -31,7 +31,7 @@ MODEL_FILES = ["kokoro-v1.1-zh.onnx", "voices-v1.1-zh.bin"]
 BASE_PKGS = ["openpyxl", "pillow", "numpy", "opencv-python-headless<5", "rapidocr-onnxruntime",
              "cryptography", "qrcode"]
 TTS_DEPS = ["onnxruntime", "soundfile", "pypinyin", "pypinyin-dict", "cn2an", "addict", "regex",
-            "espeakng-loader", "phonemizer-fork"]
+            "espeakng-loader", "phonemizer-fork", "ordered-set"]
 
 
 for _s in (sys.stdout, sys.stderr):  # Windows 命令視窗印中文
