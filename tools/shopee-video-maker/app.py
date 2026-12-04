@@ -326,7 +326,8 @@ class Handler(BaseHTTPRequestHandler):
                         "authed": bool(q.get("t")) and secrets.compare_digest(q.get("t", ""), TOKEN)})
             return
         if path == "/api/pair":
-            ok, msg = pair_allowed(self.client_address[0])
+            proxied = any(self.headers.get(h) for h in ("X-Forwarded-For", "Forwarded", "Tailscale-Funnel-Request", "CF-Connecting-IP"))
+            ok, msg = (False, "從外面網路不能配對，請在家裡 Wi-Fi 配對一次") if proxied else pair_allowed(self.client_address[0])
             if not ok:
                 self._json({"error": msg}, 403)
                 return
