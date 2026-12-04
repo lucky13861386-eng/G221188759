@@ -106,8 +106,11 @@ def check_image(path: Path) -> ImageCheck:
         ck.usable = False
         ck.reasons.append(f"打不開圖片：{e}")
         return ck
-    if min(img.size) < 500:
-        ck.notes.append(f"解析度偏低（{img.width}×{img.height}），畫面會糊")
+    if min(img.size) < 500:  # 蝦皮嚴抓模糊的 AI 影片：太小的照片直接不用
+        ck.usable = False
+        ck.reasons.append(f"解析度太低（{img.width}×{img.height}），做出來會糊，容易被蝦皮判違規")
+    elif min(img.size) < 800:
+        ck.notes.append(f"解析度偏低（{img.width}×{img.height}），建議換 800px 以上的清楚實拍照")
     if find_qr(img):
         ck.usable = False
         ck.reasons.append("圖片裡有 QR Code")
