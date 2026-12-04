@@ -302,13 +302,23 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/manifest.webmanifest":
             data = json.dumps({"name": "蝦爆 APP", "short_name": "蝦爆", "display": "standalone",
-                               "start_url": "/", "background_color": "#F5F4F1", "theme_color": "#16161A"},
+                               "start_url": "/", "background_color": "#F5F4F1", "theme_color": "#16161A",
+                               "icons": [{"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                                         {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"}]},
                               ensure_ascii=False).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/manifest+json")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)
+            return
+        if path in ("/icon-512.png", "/icon-192.png", "/apple-touch-icon.png"):  # 加到主畫面的蝦爆圖示
+            art = HERE.parent / "xiabao-android" / "art"
+            name = "icon_512.png" if path == "/icon-512.png" else "icon_192.png"
+            if (art / name).is_file():
+                self._file(art, name)
+            else:
+                self._json({"error": "not found"}, 404)
             return
         if path == "/api/hello":  # APP 自動尋找電腦用，不含任何資料
             q = self._q()
