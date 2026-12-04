@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>蝦爆 APP</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1d1d1f;--sub:#6b6b70;--line:#e3e3e0;--brand:#ee4d2d;--ok:#1f8a4c;--warn:#b26a00;--bad:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1c1c1f;--ink:#f2f2f2;--sub:#a0a0a6;--line:#2d2d31}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;padding:12px 16px env(safe-area-inset-top)}
+header h1{margin:0;font-size:18px}
+nav{display:flex;gap:8px;margin-top:8px}
+nav button{flex:1;border:0;border-radius:10px;padding:8px;background:rgba(255,255,255,.2);color:#fff;font-size:15px}
+nav button.on{background:#fff;color:var(--brand);font-weight:700}
+main{padding:12px 16px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px}
+.muted{color:var(--sub);font-size:13px}
+.pill{display:inline-block;border-radius:99px;padding:1px 8px;font-size:12px;border:1px solid var(--line);margin:2px 4px 0 0}
+.pill.bad{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}.pill.ok{color:var(--ok);border-color:var(--ok)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--brand);flex:none}
+.name{font-weight:600;word-break:break-all}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;font-size:14px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:5}
+.bar .inner{max-width:720px;margin:0 auto}
+.go{width:100%;font-size:17px;padding:13px}
+select{font-size:15px;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+video{width:100%;max-height:70vh;border-radius:10px;background:#000}
+pre{white-space:pre-wrap;font:13px/1.5 inherit;background:var(--bg);padding:8px;border-radius:8px;margin:8px 0}
+.prog{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--brand);width:0}
+.note{font-size:14px;background:#fff4e5;color:#7a4b00;border-radius:10px;padding:10px;margin-bottom:10px}
+@media (prefers-color-scheme:dark){.note{background:#3a2a10;color:#ffd699}}
+.hide{display:none}
+label.file{display:inline-block}
+label.file input{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>蝦爆 APP・短影音產生</h1>
+  <nav><button id="tabMake" class="on">① 選商品做影片</button><button id="tabLib">② 影片庫</button></nav>
+</header>
+<main>
+  <section id="make">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><b>商品表</b><div class="muted" id="tableName">還沒上傳</div></div>
+        <label class="file btn">上傳 Excel／CSV<input type="file" id="tableFile" accept=".xlsx,.csv"></label>
+      </div>
+    </div>
+    <div id="voiceWarn" class="note hide">電腦還沒安裝 AI 配音模型，影片只會有字幕＋音樂。請在電腦跑 <code>bash setup_maker.sh</code>。</div>
+    <div class="card hide" id="tools">
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <button class="btn" id="selAll">全選可做的</button>
+        <button class="btn" id="selPhoto">只選有照片的</button>
+        <button class="btn" id="selNone">全不選</button>
+      </div>
+      <div class="muted" style="margin-top:6px">每件商品要有照片才能做影片（按「加照片」從相簿選實拍照，不能有浮水印、QR Code、網址）。</div>
+    </div>
+    <div id="list"></div>
+    <div class="card hide" id="jobCard"><b id="jobTitle">產生中…</b><div class="muted" id="jobNow"></div><div class="prog"><i id="jobBar"></i></div><div id="jobRes"></div></div>
+  </section>
+  <section id="lib" class="hide">
+    <div class="note" id="aiNote"></div>
+    <div class="card"><div class="row" style="justify-content:space-between"><span>帳號 <select id="libAcc"><option value="">全部</option></select></span><span>狀態 <select id="libSt"><option value="">全部</option><option>待發佈</option><option>已發佈</option></select></span></div></div>
+    <div id="libList"></div>
+  </section>
+</main>
+<div class="bar" id="bar">
+  <div class="inner">
+    <div class="row" style="margin-bottom:8px;justify-content:space-between">
+      <span>帳號 <select id="acc"><option value="1">帳號 1</option><option value="2">帳號 2</option><option value="3">帳號 3</option></select></span>
+      <span class="muted" id="selCount">已選 0 件</span>
+    </div>
+    <button class="btn primary go" id="go">一鍵產生影片</button>
+  </div>
+</div>
+<script>
+const T = new URLSearchParams(location.search).get("t") || "";
+const $ = s => document.querySelector(s);
+const api = (p, o = {}) => fetch(p, {...o, headers: {...(o.headers || {}), "X-Token": T}}).then(async r => { const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j; });
+let S = {items: []}, sel = new Set(), polling = null;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function tab(which) {
+  $("#make").classList.toggle("hide", which !== "make"); $("#lib").classList.toggle("hide", which !== "lib");
+  $("#bar").classList.toggle("hide", which !== "make");
+  $("#tabMake").classList.toggle("on", which === "make"); $("#tabLib").classList.toggle("on", which === "lib");
+  if (which === "lib") loadLib();
+}
+$("#tabMake").onclick = () => tab("make"); $("#tabLib").onclick = () => tab("lib");
+
+async function load() {
+  S = await api("/api/state");
+  $("#tableName").textContent = S.table ? `${S.table}（${S.items.length} 件）` : "還沒上傳";
+  $("#voiceWarn").classList.toggle("hide", S.voice);
+  $("#tools").classList.toggle("hide", !S.items.length);
+  $("#aiNote").textContent = S.ai_note;
+  render(); showJob(S.job);
+}
+function render() {
+  $("#list").innerHTML = S.items.map(it => {
+    const pills = it.excluded.map(x => `<span class="pill bad">${esc(x)}</span>`).join("") +
+      it.notes.map(x => `<span class="pill warn">${esc(x)}</span>`).join("") +
+      (it.ok ? `<span class="pill ${it.photos ? "ok" : "warn"}">照片 ${it.photos} 張</span>` : "");
+    return `<div class="card"><div class="row">
+      <input type="checkbox" data-pid="${esc(it.pid)}" ${sel.has(it.pid) ? "checked" : ""} ${it.ok ? "" : "disabled"}>
+      <div style="flex:1;min-width:0"><div class="name">${esc(it.short)}</div>
+        <div class="muted">${esc(it.pid)}${it.price ? "・$" + esc(it.price) : ""}${it.profit != null ? "・每件獲利 $" + esc(it.profit) : ""}</div>${pills}</div>
+      ${it.ok ? `<div style="display:flex;flex-direction:column;gap:6px"><label class="file btn">加照片<input type="file" accept="image/jpeg,image/png,image/webp" multiple data-photo="${esc(it.pid)}"></label>${it.photos ? `<button class="btn" data-clear="${esc(it.pid)}">清除</button>` : ""}</div>` : ""}
+    </div></div>`;
+  }).join("");
+  $("#selCount").textContent = `已選 ${sel.size} 件`;
+}
+$("#list").addEventListener("change", async e => {
+  const t = e.target;
+  if (t.dataset.pid) { t.checked ? sel.add(t.dataset.pid) : sel.delete(t.dataset.pid); $("#selCount").textContent = `已選 ${sel.size} 件`; }
+  if (t.dataset.photo) {
+    for (const f of t.files) {
+      try { await api(`/api/photo?pid=${encodeURIComponent(t.dataset.photo)}&name=${encodeURIComponent(f.name)}`, {method: "POST", body: f}); }
+      catch (err) { alertBox(err.message); }
+    }
+    sel.add(t.dataset.photo); await load();
+  }
+});
+$("#list").addEventListener("click", async e => {
+  const pid = e.target.dataset.clear; if (!pid) return;
+  await api(`/api/photo/clear?pid=${encodeURIComponent(pid)}`, {method: "POST"}); await load();
+});
+function alertBox(msg) { $("#jobCard").classList.remove("hide"); $("#jobTitle").textContent = msg; $("#jobNow").textContent = ""; }
+$("#tableFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { await api(`/api/table?name=${encodeURIComponent(f.name)}`, {method: "POST", body: f}); sel.clear(); await load(); }
+  catch (err) { alertBox(err.message); }
+};
+$("#selAll").onclick = () => { S.items.filter(i => i.ok).forEach(i => sel.add(i.pid)); render(); };
+$("#selPhoto").onclick = () => { sel.clear(); S.items.filter(i => i.ok && i.photos).forEach(i => sel.add(i.pid)); render(); };
+$("#selNone").onclick = () => { sel.clear(); render(); };
+$("#go").onclick = async () => {
+  if (!sel.size) return alertBox("請先勾選商品");
+  const noPhoto = S.items.filter(i => sel.has(i.pid) && !i.photos).length;
+  try {
+    await api("/api/run", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({pids: [...sel], account: +$("#acc").value})});
+    if (noPhoto) $("#jobNow").textContent = `${noPhoto} 件沒有照片，會被略過`;
+    poll();
+  } catch (err) { alertBox(err.message); }
+};
+function showJob(j) {
+  if (!j) return;
+  $("#jobCard").classList.remove("hide");
+  $("#jobTitle").textContent = j.running ? `帳號 ${j.account} 產生中… ${j.done}/${j.total}` : (j.error ? "出錯：" + j.error : `帳號 ${j.account} 完成`);
+  $("#jobNow").textContent = j.running ? j.current : "";
+  $("#jobBar").style.width = (j.total ? (j.running ? j.done / j.total : 1) * 100 : 0) + "%";
+  $("#go").disabled = !!j.running;
+  if (j.results) {
+    const ok = j.results.filter(r => r.status === "ok").length;
+    $("#jobRes").innerHTML = `<p>完成 <b>${ok}</b> 支，到「② 影片庫」下載和發佈。</p>` + j.results.filter(r => r.status !== "ok").map(r =>
+      `<div class="muted">・${esc(r.name).slice(0, 30)}：${r.reasons.map(esc).join("；")}</div>`).join("");
+  } else $("#jobRes").innerHTML = "";
+  if (j.running) poll();
+}
+function poll() { clearTimeout(polling); polling = setTimeout(async () => { S = await api("/api/state"); showJob(S.job); if (!S.job.running) load(); }, 1500); }
+
+async function copy(text) {
+  // 區網 http 不能用 navigator.clipboard，改用舊方法
+  try { if (navigator.clipboard && isSecureContext) return await navigator.clipboard.writeText(text); } catch (e) {}
+  const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length); document.execCommand("copy"); ta.remove();
+}
+async function loadLib() {
+  const L = await api("/api/library");
+  const accs = [...new Set(L.map(x => x.account))].sort();
+  const cur = $("#libAcc").value;
+  $("#libAcc").innerHTML = `<option value="">全部</option>` + accs.map(a => `<option value="${a}">帳號 ${a}</option>`).join("");
+  $("#libAcc").value = cur;
+  const fa = $("#libAcc").value, fs = $("#libSt").value;
+  const rows = L.filter(x => (!fa || String(x.account) === fa) && (!fs || x.status === fs));
+  $("#libList").innerHTML = rows.length ? rows.map((x, i) => `<div class="card">
+    <div class="name">${esc(x.name)}</div>
+    <div class="muted">帳號 ${x.account}・${esc(x.date)}・${x.seconds} 秒・<b>${esc(x.status)}</b></div>
+    ${x.problems.length ? `<div>${x.problems.map(p => `<span class="pill bad">${esc(p)}</span>`).join("")}</div>` : ""}
+    <video src="${x.video}?t=${T}" poster="${x.cover}?t=${T}" controls playsinline preload="none"></video>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+      <a class="btn primary" href="${x.video}?t=${T}&dl=1" download>下載影片</a>
+      <button class="btn" data-copy="${i}">複製說明文字</button>
+      ${x.link ? `<button class="btn" data-link="${i}">複製商品連結（掛小橘袋用）</button>` : ""}
+      <button class="btn" data-pub="${i}">${x.status === "已發佈" ? "改回待發佈" : "標記已發佈"}</button>
+    </div>
+    <details><summary class="muted">說明文字與發佈步驟</summary><pre>${esc(x.desc)}</pre>
+    <ol class="muted">${S.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>
+  </div>`).join("") : `<div class="card muted">還沒有影片</div>`;
+  $("#libList").onclick = async e => {
+    const d = e.target.dataset;
+    if (d.copy) { await copy(rows[d.copy].desc); e.target.textContent = "已複製 ✓"; }
+    if (d.link) { await copy(rows[d.link].link); e.target.textContent = "已複製 ✓"; }
+    if (d.pub) { const x = rows[d.pub]; await api("/api/published", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({folder: x.folder, published: x.status !== "已發佈"})}); loadLib(); }
+  };
+}
+$("#libAcc").onchange = loadLib; $("#libSt").onchange = loadLib;
+load().catch(e => alertBox(e.message));
+</script>
+</body>
+</html>
