@@ -53,6 +53,10 @@ STATUSES = ("待發佈", "已發佈", "退回")
 STATE: dict = {"table": None, "items": [], "job": None}
 LOCK = threading.Lock()
 TOKEN = ""
+APP_PORT = 8766      # 給手機「蝦爆」APP 用（http，APP 內建分享，不需要 https）
+BEACON_PORT = 8767   # 電腦每 2 秒在 Wi-Fi 裡廣播「我在這」，APP 自動找到電腦，不用輸網址
+PAIR_WINDOW = 15 * 60  # 電腦開機（引擎啟動）後 15 分鐘內，新手機可以自動配對
+STARTED = time.time()
 
 
 # ---------------------------------------------------------------------------
@@ -306,6 +310,26 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if path == "/api/hello":  # APP 自動尋找電腦用，不含任何資料
+            q = self._q()
+            self._json({"app": "xiabao", "name": socket.gethostname(), "port": APP_PORT,
+                        "authed": bool(q.get("t")) and secrets.compare_digest(q.get("t", ""), TOKEN)})
+            return
+        if path == "/api/pair":
+            ok, msg = pair_allowed(self.client_address[0])
+            if not ok:
+                self._json({"error": msg}, 403)
+                return
+            write_state(paired=True)
+            self._json({"token": TOKEN, "name": socket.gethostname()})
+            return
+        if path == "/apk":
+            apk = HERE.parent / "xiabao-android" / "dist" / "xiabao.apk"
+            if apk.is_file():
+                self._file(apk.parent, apk.name)
+            else:
+                self._json({"error": "電腦上還沒有 APK"}, 404)
+            return
         if not self._auth():
             return
         q = self._q()
@@ -498,6 +522,55 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"error": "not found"}, 404)
 
 
+def pair_allowed(ip: str) -> tuple[bool, str]:
+    """新手機配對規則：只限同一個 Wi-Fi（私人網段），而且是第一支手機，或電腦剛開機 15 分鐘內。"""
+    import ipaddress
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False, "位址不對"
+    if not (addr.is_private or addr.is_loopback):
+        return False, "只能在同一個 Wi-Fi 裡配對"
+    if not read_state().get("paired") or time.time() - STARTED < PAIR_WINDOW:
+        return True, ""
+    return False, "為了安全，已經配對過的電腦只在開機後 15 分鐘內接受新手機。請把電腦重新開機，再打開 APP。"
+
+
+def local_ips() -> list[str]:
+    ips = {lan_ip()}
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except OSError:
+        pass
+    return [i for i in ips if not i.startswith("127.")]
+
+
+def beacon() -> None:
+    """每 2 秒在區網廣播一次，讓手機 APP 自動找到電腦（只說「我是蝦爆、在哪個 port」，不含密碼）。"""
+    msg = json.dumps({"app": "xiabao", "name": socket.gethostname(), "port": APP_PORT}).encode()
+    while True:
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            targets = {"255.255.255.255"} | {ip.rsplit(".", 1)[0] + ".255" for ip in local_ips()}
+            for t in targets:
+                try:
+                    s.sendto(msg, (t, BEACON_PORT))
+                except OSError:
+                    pass
+            s.close()
+        except OSError:
+            pass
+        time.sleep(2)
+
+
+def port_busy(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
 def lan_ip() -> str:
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -580,6 +653,7 @@ def main(argv=None) -> int:
     ap.add_argument("--host", default="0.0.0.0", help="0.0.0.0＝同 Wi-Fi 的手機可連；127.0.0.1＝只有這台電腦")
     ap.add_argument("--http", action="store_true", help="不用 https（手機就不能用「一鍵分享」，只能下載影片）")
     ap.add_argument("--open-qr", action="store_true", help="在電腦上打開一張 QR Code 圖，手機掃了就連上")
+    ap.add_argument("--no-app", action="store_true", help="不開手機 APP 連接埠與自動尋找廣播")
     ap.add_argument("--token", help="自訂密碼（預設每次啟動隨機產生；固定的話手機可以加到主畫面）")
     a = ap.parse_args(argv)
     TOKEN = a.token or read_state().get("token") or secrets.token_urlsafe(8)
@@ -588,6 +662,9 @@ def main(argv=None) -> int:
         load_table(a.table)
     elif read_state().get("table") and Path(read_state()["table"]).exists():
         load_table(Path(read_state()["table"]))
+    if port_busy(a.port):
+        print("蝦爆已經在這台電腦背景執行中，不用再開。手機直接打開「蝦爆」APP 即可。")
+        return 0
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
     host = lan_ip() if a.host == "0.0.0.0" else a.host
     scheme = "http"
@@ -601,6 +678,14 @@ def main(argv=None) -> int:
         except Exception as e:  # noqa: BLE001
             print(f"提醒：https 開不起來（{e}），改用 http；手機將不能用「一鍵分享」，只能下載影片")
     threading.Thread(target=scheduler, daemon=True).start()
+    if a.host == "0.0.0.0" and not a.no_app:
+        try:  # 手機 APP 專用（http，同一個 Wi-Fi 才連得到；仍要密碼）
+            app_srv = ThreadingHTTPServer(("0.0.0.0", APP_PORT), Handler)
+            threading.Thread(target=app_srv.serve_forever, daemon=True).start()
+            threading.Thread(target=beacon, daemon=True).start()
+            print(f"手機「蝦爆」APP：打開就會自動找到這台電腦（{host}:{APP_PORT}）")
+        except OSError as e:
+            print(f"提醒：手機 APP 連接埠 {APP_PORT} 開不起來（{e}）")
     print("蝦爆 APP 已啟動。用手機（同一個 Wi-Fi）打開：")
     print(f"  {scheme}://{host}:{a.port}/?t={TOKEN}")
     print("（網址裡的 t=… 是密碼，不要給別人；關掉這個視窗 APP 就停止）")

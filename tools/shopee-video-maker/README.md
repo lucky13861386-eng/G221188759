@@ -1,5 +1,7 @@
 # 蝦爆 APP 第一版
 
+> **手機請裝「蝦爆」Android APP**（`tools/xiabao-android/dist/xiabao.apk`）：桌面一個圖示，打開自動找到電腦，不用輸網址。說明見 [tools/xiabao-android/README.md](../xiabao-android/README.md)。下面的網頁版仍可用。
+
 手機打開就能用的蝦皮短影音工具：**選品 → 一鍵產生影片 → 一鍵分享到蝦皮 App → 週報**。
 
 > 不會登入、爬取或操作蝦皮、FB 任何帳號。蝦皮沒有開放推廣者上傳 API，條款也禁止程式自動操作（聯盟條款 5.4），

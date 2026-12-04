@@ -41,3 +41,7 @@ projects/*/storyboard/qa-sheet.jpg
 projects/*/storyboard/qa-final-facebox.jpg
 projects/*/composition-overlay/
 projects/*/composition-captions/
+
+# 蝦爆 Android APP 打包暫存（dist/xiabao.apk 要進 Git，手機從這裡下載）
+tools/xiabao-android/build/
+tools/xiabao-android/dist/*.idsig

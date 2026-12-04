@@ -5,7 +5,7 @@
   1. 安裝需要的 Python 套件（全部免費開源）
   2. 找到 ffmpeg（影片合成工具），找不到就自動下載
   3. 下載 AI 配音模型（約 380MB，只有第一次）
-  4. Windows：在桌面建立「蝦爆 APP」捷徑
+  4. Windows：在桌面建立「蝦爆 APP」捷徑，並設定「開機自動在背景執行」（手機 APP 才找得到電腦）
   5. 自我檢查
 重跑沒關係，已經裝好的會略過。
 """
@@ -170,6 +170,32 @@ def make_shortcut() -> None:
     say("   桌面多了「蝦爆 APP」圖示" if r.returncode == 0 else f"   !! 捷徑沒建好，之後直接雙擊 {target.name} 也可以")
 
 
+def make_autostart(start_now: bool = True) -> None:
+    """Windows 開機自動在背景執行蝦爆引擎（沒有視窗）。手機「蝦爆」APP 會自動找到這台電腦。"""
+    if not IS_WIN:
+        return
+    startup = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
+    if not startup.is_dir():
+        say("   !! 找不到「啟動」資料夾，略過開機自動執行")
+        return
+    py = Path(sys.executable)
+    if py.name.lower() == "pythonw.exe":
+        py = py.with_name("python.exe")
+    app = HERE / "app.py"
+    vbs = startup / "XiaBao.vbs"
+    vbs.write_text(
+        'Set sh = CreateObject("WScript.Shell")\r\n'
+        f'sh.CurrentDirectory = "{REPO}"\r\n'
+        'sh.Environment("PROCESS")("PYTHONUTF8") = "1"\r\n'
+        f'sh.Run """{py}"" ""{app}""", 0, False\r\n',
+        encoding="utf-16",
+    )
+    say("   已設定：電腦開機後蝦爆會自動在背景執行（不會跳視窗）")
+    if start_now:
+        subprocess.Popen(["wscript", str(vbs)])
+        say("   蝦爆已在背景啟動，手機打開「蝦爆」APP 就會自動連上")
+
+
 def self_check() -> bool:
     say("\n== 5/5 自我檢查")
     code = (
@@ -186,6 +212,9 @@ def self_check() -> bool:
 
 
 def main() -> int:
+    if "--autostart" in sys.argv:  # 只設定開機自動執行（給「更新蝦爆.bat」用）
+        make_autostart()
+        return 0
     say(f"蝦爆 APP 安裝　Python {sys.version.split()[0]}　{sys.executable}")
     if sys.version_info < (3, 10):
         say("!! 需要 Python 3.10 以上")
@@ -194,10 +223,11 @@ def main() -> int:
     ok &= setup_ffmpeg()
     ok &= download_models()
     make_shortcut()
+    make_autostart()
     self_check()
     say("\n安裝完成！" if ok else "\n安裝有部分沒完成，請看上面 !! 的訊息（可以截圖給 Claude）。")
     if IS_WIN:
-        say("下一步：雙擊桌面的「蝦爆 APP」。")
+        say("下一步：手機安裝「蝦爆」APP（xiabao.apk），打開就會自動連上這台電腦。")
     return 0 if ok else 1
 
 
