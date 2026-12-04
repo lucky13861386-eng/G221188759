@@ -63,9 +63,13 @@
 
 ## 安裝與啟動（電腦）
 
+**Windows：不用打指令，照 [docs/Windows安裝說明.md](../../docs/Windows安裝說明.md)，雙擊「Windows安裝.bat」安裝、雙擊桌面「蝦爆 APP」啟動。**
+
+Mac／Linux：
+
 ```bash
-bash tools/shopee-video-maker/setup_maker.sh     # 第一次，下載約 380MB 配音模型
-python3 tools/shopee-video-maker/app.py           # 印出手機要開的網址
+python3 tools/shopee-video-maker/setup_app.py   # 第一次，下載約 380MB 配音模型（或 bash setup_maker.sh）
+python3 tools/shopee-video-maker/app.py --open-qr # 印出手機要開的網址＋QR Code 圖
 ```
 
 需要 Python 3.10 以上和 ffmpeg。手機和電腦連同一個 Wi-Fi；電腦開著才會產生影片和每天自動跑。
