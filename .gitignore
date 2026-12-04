@@ -1,4 +1,8 @@
+# Pixabay API 金鑰（放在 repo 根目錄，絕對不進 Git）
+.pixabay-key
+
 # 素材與成品不進 Git（用雲端硬碟傳給夥伴）
+projects/*/inputs/broll/
 projects/*/inputs/*.m4a
 projects/*/inputs/*.mp3
 projects/*/inputs/*.wav
@@ -12,6 +16,8 @@ projects/*/composition/renders/
 projects/*/composition/.hyperframes/
 # prepare-composition.py 會自動複製進來的檔案（字型、GSAP、音檔）
 projects/*/composition/vendor/
+# 從 Pixabay 等素材庫衍生的圖片（不進 Git，照素材慣例）
+projects/*/composition/assets/
 projects/*/composition/fonts/
 projects/*/composition/*.m4a
 projects/*/composition/*.mp3
