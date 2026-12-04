@@ -311,7 +311,10 @@ ul.rules li{margin:4px 0}
 </div></div>
 
 <script>
-const T = new URLSearchParams(location.search).get("t") || "";
+const T = (() => {  // 密碼：網址有就記住；從主畫面圖示打開（網址沒有密碼）就用記住的
+  const q = new URLSearchParams(location.search).get("t");
+  try { if (q) localStorage.setItem("xb_token", q); return q || localStorage.getItem("xb_token") || ""; } catch (e) { return q || ""; }
+})();
 const NATIVE = window.XiaBao || null;  // 在手機「蝦爆」APP 裡打開時才有（分享、複製、下載交給 APP 處理）
 if (NATIVE) document.documentElement.classList.add("native");
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
