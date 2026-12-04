@@ -1,0 +1,27 @@
+# 禁用品牌（使用者 2026-12-04 提供的截圖「絕對不要上的廠商」）
+# 一行一個；商品名或分類裡出現（不分大小寫）就不做影片。可自己增刪。
+宏晉
+polywell
+Truelife
+盒裡收納
+OUTLET
+medicube
+focus
+運動小桃
+明山玫伊
+宏綸精品
+DR.WU
+寶拉珍選
+INNISFREE
+蘭芝
+ETUDE
+呂RYO
+雅漾
+雪花秀
+ABC._.HOME
+玫伊明山
+就是玫伊玫如
+Lemon Park
+LUMI
+Luumy
+DAEBAC
