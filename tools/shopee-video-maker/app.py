@@ -17,6 +17,7 @@ import argparse
 import datetime as dt
 import json
 import mimetypes
+import os
 import re
 import secrets
 import socket
@@ -31,6 +32,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+for _s in (sys.stdout, sys.stderr):  # Windows 命令視窗印中文
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:  # noqa: BLE001
+        pass
 
 from maker import guard as guard_mod  # noqa: E402
 from maker import pipeline, products, report, selection, settings, tts, uploaders  # noqa: E402
@@ -539,6 +545,33 @@ def make_cert(ip: str) -> tuple[Path, Path]:
     return cert, key
 
 
+def show_qr(url: str) -> None:
+    """做一張「手機掃這個」的圖並在電腦上打開，手機相機掃了就能開 APP。"""
+    try:
+        import qrcode
+        from PIL import Image, ImageDraw, ImageFont
+        q = qrcode.QRCode(border=2, box_size=12)
+        q.add_data(url)
+        q.make(fit=True)
+        img = q.make_image(fill_color="black", back_color="white").convert("RGB")
+        W = max(img.width, 640)
+        canvas = Image.new("RGB", (W, img.height + 170), "white")
+        canvas.paste(img, ((W - img.width) // 2, 100))
+        d = ImageDraw.Draw(canvas)
+        font = ImageFont.truetype(str(HERE.parent.parent / "fonts" / "NotoSansTC-Bold.otf"), 34)
+        small = ImageFont.truetype(str(HERE.parent.parent / "fonts" / "NotoSansTC-Regular.otf"), 22)
+        d.text((W // 2, 50), "用手機相機掃這個，打開蝦爆 APP", font=font, fill="black", anchor="mm")
+        d.text((W // 2, img.height + 125), "手機要跟這台電腦連同一個 Wi-Fi", font=small, fill="#555", anchor="mm")
+        DATA.mkdir(parents=True, exist_ok=True)
+        out = DATA / "手機掃這個.png"
+        canvas.save(out)
+        if os.name == "nt":
+            os.startfile(out)  # noqa: S606
+        print(f"QR Code 圖：{out}")
+    except Exception as e:  # noqa: BLE001
+        print(f"（QR Code 圖做不出來：{e}，請直接在手機輸入上面的網址）")
+
+
 def main(argv=None) -> int:
     global TOKEN
     ap = argparse.ArgumentParser(description="蝦爆 APP 第一版（手機網頁）")
@@ -546,6 +579,7 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--host", default="0.0.0.0", help="0.0.0.0＝同 Wi-Fi 的手機可連；127.0.0.1＝只有這台電腦")
     ap.add_argument("--http", action="store_true", help="不用 https（手機就不能用「一鍵分享」，只能下載影片）")
+    ap.add_argument("--open-qr", action="store_true", help="在電腦上打開一張 QR Code 圖，手機掃了就連上")
     ap.add_argument("--token", help="自訂密碼（預設每次啟動隨機產生；固定的話手機可以加到主畫面）")
     a = ap.parse_args(argv)
     TOKEN = a.token or read_state().get("token") or secrets.token_urlsafe(8)
@@ -573,7 +607,9 @@ def main(argv=None) -> int:
     if scheme == "https":
         print("第一次打開手機會說「連線不是私人連線」：這是自己電腦的憑證，按「進階」→「繼續前往」即可。")
     if not tts.available():
-        print("提醒：還沒安裝 AI 配音模型，先跑 bash setup_maker.sh")
+        print("提醒：還沒安裝 AI 配音模型，請先執行安裝（Windows：雙擊「Windows安裝.bat」）")
+    if a.open_qr:
+        show_qr(f"{scheme}://{host}:{a.port}/?t={TOKEN}")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
