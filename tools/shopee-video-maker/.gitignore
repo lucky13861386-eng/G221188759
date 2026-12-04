@@ -1,4 +1,6 @@
-models
-library/
-uploads/
+.cert/
 __pycache__/
+data/
+library/
+models
+uploads/

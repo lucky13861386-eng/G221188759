@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import checks, music, render, tts
+from . import checks, guard as guard_mod, music, render, tts, variety
 from .products import Item
 import video_script as vs
 
@@ -38,6 +38,42 @@ class Result:
         rel = lambda p: str(p.relative_to(base)) if base and p else (str(p) if p else None)  # noqa: E731
         return {"pid": self.pid, "name": self.name, "status": self.status, "reasons": self.reasons,
                 "notes": self.notes, "folder": rel(self.folder), "duration": round(self.duration, 1)}
+
+
+MAX_IMG_BYTES = 15 * 1024 * 1024
+
+
+def fetch_image_urls(item: Item, cache_root: Path) -> list[Path]:
+    """表格「圖片」欄若是網址（使用者自己貼的，例如分潤後台匯出的商品主圖），下載一次存起來。不爬網站。"""
+    import hashlib
+    import urllib.request
+    out = []
+    for ref in item.images:
+        if not re.match(r"https?://", ref, re.IGNORECASE):
+            continue
+        d = cache_root / item.pid
+        name = hashlib.md5(ref.encode()).hexdigest()[:12]
+        hit = next(iter(d.glob(name + ".*")), None) if d.exists() else None
+        if hit:
+            out.append(hit)
+            continue
+        try:
+            req = urllib.request.Request(ref, headers={"User-Agent": "Mozilla/5.0 (video-maker)"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                ctype = r.headers.get("Content-Type", "")
+                if not ctype.startswith("image/"):
+                    continue
+                data = r.read(MAX_IMG_BYTES + 1)
+            if len(data) > MAX_IMG_BYTES:
+                continue
+            ext = {"image/png": ".png", "image/webp": ".webp"}.get(ctype.split(";")[0], ".jpg")
+            d.mkdir(parents=True, exist_ok=True)
+            f = d / (name + ext)
+            f.write_bytes(data)
+            out.append(f)
+        except Exception:  # noqa: BLE001  抓不到就算了，報告會說沒有照片
+            continue
+    return out
 
 
 def find_images(item: Item, image_dirs: list[Path]) -> list[Path]:
@@ -84,26 +120,46 @@ def _write_wav(path: Path, x: np.ndarray, sr: int) -> None:
 
 def make_video(item: Item, image_dirs: list[Path], out_root: Path, account: int = 1,
                voice: str | None = None, use_voice: bool = True, use_music: bool = True,
-               date: str | None = None) -> Result:
+               date: str | None = None, guard: guard_mod.Guard | None = None) -> Result:
     p = item.product
     res = Result(item.pid, p.name, notes=list(item.notes))
     if not item.ok:
         res.status, res.reasons = "skipped", list(item.excluded)
         return res
+    date = date or dt.date.today().isoformat()
+    g = guard or guard_mod.Guard(out_root)
+    # 同一支今天重做（覆蓋）不算在冷卻與每日數量裡
+    history = [h for h in g.history() if not (h.get("pid") == item.pid and h.get("日期") == date
+                                              and int(h.get("帳號", 0)) == account)]
 
-    # 1. 腳本（沿用 tools/shopee-video-script）
-    variant = account - 1
-    script = vs.generate([p], variant)[0]
-    hard = [w for w in script.warnings if w.category in ("療效", "外部導流", "灌互動")]
-    if hard:
-        res.status = "skipped"
-        res.reasons += [f"文案有「{w.word}」（{w.where}／{w.category}）" for w in hard]
+    # 關卡 1：商品（品類、禁推、無分潤、品牌、7 天冷卻、每日上限、每支商品數）
+    v1 = g.check_item(p.name, p.category, p.link, account, 1, item.profit, False,
+                      dt.date.fromisoformat(date), history)
+    res.notes += [w for w in v1.warns if w not in res.notes]
+    if not v1.ok:
+        res.status, res.reasons = "skipped", v1.blocks
         return res
-    res.notes += [f"文案提醒：「{w.word}」{w.reason}" for w in script.warnings if w not in hard]
+
+    # 1. 腳本（沿用 tools/shopee-video-script 的模板，再挑跟最近影片「最不像」的版本，避免重複內容）
+    look = g.limits.get("duplicate_lookback_days", 14)
+    today_d = dt.date.fromisoformat(date)
+    recent = ["".join(h.get("口白", [])) for h in history
+              if (guard_mod._days_ago(h.get("日期", ""), today_d) or 0) <= look]
+    script, _sim = variety.pick_least_similar(p, account, recent)
     res.notes += [x for x in script.problems if x not in res.notes]
+    title = vs.short_name(re.sub(r"現貨|免運|台灣出貨|快速出貨|當天出貨|24H|限時|特價|熱銷|爆款", "", p.name), 26)
+
+    # 關卡 2：口白、畫面字、說明文字（療效、導流、假冒官方、抽獎、假評論、重複內容）
+    lines_all = [s.voice for s in script.shots]
+    v2 = g.check_script(lines_all, script.description, [title] + lines_all, account, item.pid,
+                        dt.date.fromisoformat(date), history)
+    res.notes += [w for w in v2.warns if w not in res.notes]
+    if not v2.ok:
+        res.status, res.reasons = "skipped", v2.blocks
+        return res
 
     # 2. 素材檢查
-    imgs = find_images(item, image_dirs)
+    imgs = find_images(item, image_dirs) + fetch_image_urls(item, out_root.parent / "data" / "img_cache")
     usable = []
     for ip in imgs:
         ck = checks.check_image(ip)
@@ -168,9 +224,7 @@ def make_video(item: Item, image_dirs: list[Path], out_root: Path, account: int 
         subs = render.split_subtitles(sh.voice, 0.0, min(d, sub_end + 0.15))
         shots.append(render.ShotSpec(usable[i % len(usable)], d, subs))
         t += d
-    title = vs.short_name(re.sub(r"現貨|免運|台灣出貨|快速出貨|當天出貨|24H|限時|特價|熱銷|爆款", "", p.name), 26)
 
-    date = date or dt.date.today().isoformat()
     folder = out_root / f"帳號{account}" / date / item.pid
     folder.mkdir(parents=True, exist_ok=True)
     video = folder / "影片.mp4"
@@ -189,7 +243,8 @@ def make_video(item: Item, image_dirs: list[Path], out_root: Path, account: int 
     info = {
         "pid": item.pid, "商品名": p.name, "帳號": account, "日期": date, "長度秒": round(total, 1),
         "分潤連結（掛小橘袋用，不要貼進說明）": p.link, "AI配音": voiced, "需開AI標記": True,  # 腳本也是程式產生，一律提醒
-        "畫面文字": on_screen, "檢查問題": probs, "提醒": res.notes,
+        "畫面文字": on_screen, "口白": lines, "分類": p.category, "品牌": item.brand,
+        "檢查問題": probs, "提醒": res.notes, "發佈狀態": "待發佈",
     }
     (folder / "資訊.json").write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
     if probs:
@@ -206,20 +261,43 @@ def count_today(out_root: Path, account: int, date: str) -> int:
 
 def make_batch(items: list[Item], image_dirs: list[Path], out_root: Path, account: int = 1,
                voice: str | None = None, use_voice: bool = True, use_music: bool = True,
-               progress=None) -> list[Result]:
+               progress=None, daily_limit: int | None = None) -> list[Result]:
     date = dt.date.today().isoformat()
+    g = guard_mod.Guard(out_root)
+    if daily_limit:
+        cap = g.limits.get("daily_per_account", DAILY_CAP)
+        g.limits["daily_per_account"] = max(1, min(int(daily_limit), cap))
     results: list[Result] = []
     for i, it in enumerate(items):
         if progress:
             progress(i, len(items), it)
-        done = count_today(out_root, account, date)
-        if done >= DAILY_CAP and not (out_root / f"帳號{account}" / date / it.pid / "影片.mp4").exists():
-            results.append(Result(it.pid, it.product.name, "skipped", [f"帳號{account} 今天已滿 {DAILY_CAP} 支"]))
-            continue
         try:
-            results.append(make_video(it, image_dirs, out_root, account, voice, use_voice, use_music, date))
+            results.append(make_video(it, image_dirs, out_root, account, voice, use_voice, use_music, date, g))
         except Exception as e:  # noqa: BLE001  一件失敗不影響其他件
             results.append(Result(it.pid, it.product.name, "failed", [f"產生失敗：{e}"]))
     if progress:
         progress(len(items), len(items), None)
     return results
+
+
+def cleanup_published(out_root: Path, days: int, today: dt.date | None = None) -> int:
+    """已發佈超過 days 天的影片，刪掉 影片.mp4（資訊.json、說明文字、封面留著給週報用）。回傳刪了幾支。"""
+    if days <= 0 or not out_root.exists():
+        return 0
+    today = today or dt.date.today()
+    n = 0
+    for info_p in out_root.glob("帳號*/*/*/資訊.json"):
+        try:
+            info = json.loads(info_p.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            continue
+        if info.get("發佈狀態") != "已發佈":
+            continue
+        ago = guard_mod._days_ago(info.get("發佈日期") or info.get("日期", ""), today)
+        mp4 = info_p.parent / "影片.mp4"
+        if ago is not None and ago >= days and mp4.exists():
+            mp4.unlink()
+            info["影片已清除"] = today.isoformat()
+            info_p.write_text(json.dumps(info, ensure_ascii=False, indent=2), encoding="utf-8")
+            n += 1
+    return n

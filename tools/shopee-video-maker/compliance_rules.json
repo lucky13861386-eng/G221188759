@@ -1,0 +1,70 @@
+{
+  "_說明": "防取消資格規則。依 docs/shopee-affiliate-rules.md（蝦皮官方條款，2026-12-04 查證）與使用者交代整理。蝦皮改規則時只要改這個檔，不用改程式。block＝擋下不做；warn＝提醒但可以做。",
+  "version": "2026-12-04",
+  "sources": {
+    "A1": "https://help.shopee.tw/portal/4/article/77310",
+    "A3": "https://help.shopee.tw/portal/10/article/123888",
+    "A4": "https://help.shopee.tw/portal/10/article/132677",
+    "B1": "https://help.shopee.tw/portal/4/article/165547",
+    "B2": "https://help.shopee.tw/portal/4/article/163819",
+    "B3": "https://help.shopee.tw/portal/4/article/201316",
+    "B4": "https://help.shopee.tw/portal/4/article/171360",
+    "B5": "https://help.shopee.tw/portal/4/article/171359"
+  },
+  "product_rules": [
+    {"id": "sensitive", "level": "block", "source": "使用者交代",
+     "reason": "敏感類別，依規定不做",
+     "pattern": "美妝|化妝|彩妝|保養品|面膜|口紅|唇膏|粉底|眼影|睫毛|卸妝|乳液|精華液|防曬|香水|口罩|減肥|瘦身|減重|燃脂|纖體|代餐|塑身|醫療|醫用|藥|保健食品|益生菌|葉黃素|膠原蛋白|除蟲|殺蟲|驅蟲|除蚤|驅蚤|防蚊|驅蚊|蚊香|蟑螂|螞蟻藥|滅鼠|老鼠藥|環境用藥|消毒"},
+    {"id": "prohibited", "level": "block", "source": "A4、B2",
+     "reason": "蝦皮禁止推廣的商品",
+     "pattern": "香菸|菸草|電子煙|煙彈|霧化器|酒精飲料|啤酒|威士忌|紅酒|清酒|高粱|葡萄酒|活體|活體動物|醫療器材|刀械|槍|彈弓|甩棍|電擊棒|防狼噴霧|彩券|仿冒|高仿|A貨|檳榔|嬰兒奶粉|一段奶粉|情趣|成人用品|跳蛋|政治|賭"},
+    {"id": "no_commission", "level": "block", "source": "A4、A3",
+     "reason": "沒有平台分潤的商品（訂單不算佣金，內容可能被要求刪除）",
+     "pattern": "iPhone|iPad|Android手機|安卓手機|智慧型手機|遊戲主機|PS5|Switch主機|點數卡|儲值卡|遊戲點數|黃金|金條|金飾|汽車|機車|電子票券|票券|服務券|捐贈|跨境"}
+  ],
+  "brand_common_words": ["OUTLET", "focus", "LUMI", "Luumy"],
+  "text_rules": [
+    {"id": "impersonate", "level": "block", "source": "A1 第 2.3(a)、5.4(p) 條",
+     "reason": "不能假冒蝦皮官方或放蝦皮商標字樣",
+     "pattern": "蝦皮官方|Shopee官方|官方推薦|官方認證|蝦皮認證|蝦皮授權"},
+    {"id": "lottery", "level": "block", "source": "A1 第 5.4(j) 條",
+     "reason": "不能舉辦抽獎",
+     "pattern": "抽獎|抽出|送給留言|留言.{0,4}送|分享.{0,4}送|按讚.{0,4}送|免費送"},
+    {"id": "self_buy", "level": "block", "source": "A1 第 4.4(d) 條",
+     "reason": "不能引導自買或刷單",
+     "pattern": "刷單|互刷|代下單|幫我下單|自己買"},
+    {"id": "fake_review", "level": "block", "source": "B1 第 4.1(r) 條、B3",
+     "reason": "不能有假評論、假推薦",
+     "pattern": "好評如潮|零負評|五星好評|網友狂推|醫師推薦|醫生推薦|專家推薦|藝人推薦|明星同款"},
+    {"id": "outside", "level": "block", "source": "B4、A1 第 5.2(d) 條",
+     "reason": "不能導到外部平台、私下聯絡或站外付款",
+     "pattern": "https?://|www\\.|\\.com\\b|\\.tw\\b|QR\\s*code|掃碼|加賴|LINE\\s*ID|私訊|私下交易|匯款|轉帳|貨到付款|面交|淘寶|拼多多|露天|momo|PChome|抖音|小紅書|臉書|Instagram|YouTube|TikTok"},
+    {"id": "clickbait", "level": "warn", "source": "A1 第 5.4(k)(n) 條、B2",
+     "reason": "像點擊誘餌或假促銷，建議改寫",
+     "pattern": "最後\\d+件|今天最後一天|錯過不再|限時\\d+分鐘|全網最低|破盤|跳樓價"}
+  ],
+  "limits": {
+    "daily_per_account": 50,
+    "daily_soft_warn": 20,
+    "max_products_per_video": 6,
+    "same_product_cooldown_days": 7,
+    "duplicate_lookback_days": 14,
+    "duplicate_similarity": 0.85,
+    "min_seconds": 8,
+    "max_seconds": 60,
+    "min_profit": 0
+  },
+  "share_requirements": {
+    "ai_label_ack": true,
+    "recheck_video": true
+  },
+  "never_do": [
+    "不自動登入、不自動上傳、不模擬點擊蝦皮（A1 第 5.4(b) 條；B1 第 4.1(i) 條）",
+    "不爬蝦皮網站抓商品或價格（A1 第 5.4(e)(f) 條）",
+    "不自動註冊帳號、不群控別人身分的帳號（A1 第 2.1 條；B4）",
+    "不灌流量、不刷單、不自買（A1 第 4.4(d)、5.4(b)(c) 條）",
+    "不修改分潤連結、不做自動跳轉（A1 第 2.2、5.5 條）",
+    "不搬運別人的影片、不用沒有授權的音樂（B1 第 3.1、6.5 條）",
+    "不碰使用者的蝦爆 FB 粉專（使用者交代）"
+  ]
+}

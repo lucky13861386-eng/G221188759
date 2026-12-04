@@ -23,7 +23,8 @@ from . import TOOL_DIR
 
 W, H, FPS = 1080, 1920, 30
 TITLE_BOX = (60, 110, 1020, 350)
-PRODUCT_BOX = (0, 360, 1080, 1340)
+PRODUCT_BOX = (44, 372, 1036, 1332)
+CARD_RADIUS = 36
 SUB_BOX = (50, 1360, 1030, 1560)
 FADE_FRAMES = 4
 ZOOM = 0.035
@@ -110,38 +111,52 @@ def fit_text(text: str, box_w: int, max_lines: int, sizes: range, black=False):
     return f, lines
 
 
+def _soft_shadow(layer: Image.Image, radius: int = 10, alpha: int = 150) -> Image.Image:
+    a = layer.getchannel("A").filter(ImageFilter.GaussianBlur(radius))
+    a = a.point(lambda v: min(255, int(v * alpha / 255 * 1.6)))
+    sh = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+    sh.putalpha(a)
+    return sh
+
+
 def title_layer(text: str) -> Image.Image:
+    """品名：粗黑體白字＋柔和陰影（不用粗描邊，看起來比較乾淨），下面一條細短線。"""
     x0, y0, x1, y1 = TITLE_BOX
     layer = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
     text = clean_text(text)
     if not text:
         return layer
-    f, lines = fit_text(text, x1 - x0, 2, range(76, 47, -4), black=True)
+    f, lines = fit_text(text, x1 - x0, 2, range(74, 47, -4), black=True)
     d = ImageDraw.Draw(layer)
-    lh = int(f.size * 1.28)
-    y = (layer.height - lh * len(lines)) // 2
+    lh = int(f.size * 1.3)
+    total = lh * len(lines) + 26
+    y = (layer.height - total) // 2
     for ln in lines:
-        d.text((layer.width // 2, y + lh // 2), ln, font=f, fill=(255, 255, 255, 255), anchor="mm",
-               stroke_width=4, stroke_fill=(0, 0, 0, 170))
+        d.text((layer.width // 2, y + lh // 2), ln, font=f, fill=(255, 255, 255, 255), anchor="mm")
         y += lh
-    return layer
+    d.rounded_rectangle((layer.width // 2 - 36, y + 14, layer.width // 2 + 36, y + 20), radius=3,
+                        fill=(255, 255, 255, 200))
+    out = _soft_shadow(layer, 8, 170)
+    out.alpha_composite(layer)
+    return out
 
 
 def sub_layer(text: str) -> Image.Image | None:
+    """字幕：白字在半透明深色圓角底上，置中。"""
     text = clean_text(text)
     if not text:
         return None
     x0, y0, x1, y1 = SUB_BOX
-    f, lines = fit_text(text, x1 - x0 - 60, 2, range(60, 41, -2))
-    lh = int(f.size * 1.3)
-    bw = int(max(f.getlength(ln) for ln in lines)) + 60
-    bh = lh * len(lines) + 30
+    f, lines = fit_text(text, x1 - x0 - 72, 2, range(56, 39, -2))
+    lh = int(f.size * 1.34)
+    bw = int(max(f.getlength(ln) for ln in lines)) + 72
+    bh = lh * len(lines) + 36
     layer = Image.new("RGBA", (x1 - x0, y1 - y0), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
     bx = (layer.width - bw) // 2
     by = (layer.height - bh) // 2
-    d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=22, fill=(0, 0, 0, 150))
-    y = by + 15
+    d.rounded_rectangle((bx, by, bx + bw, by + bh), radius=28, fill=(12, 12, 14, 168))
+    y = by + 18
     for ln in lines:
         d.text((layer.width // 2, y + lh // 2), ln, font=f, fill=(255, 255, 255, 255), anchor="mm")
         y += lh
@@ -180,12 +195,59 @@ def load_image(path: Path) -> Image.Image:
     return img
 
 
+_VIGNETTE: Image.Image | None = None
+
+
+def _vignette() -> Image.Image:
+    """上下各一段漸層變暗，讓品名和字幕在任何照片上都清楚。"""
+    global _VIGNETTE
+    if _VIGNETTE is None:
+        import numpy as _np
+        y = _np.linspace(0, 1, H, dtype=_np.float32)
+        top = _np.clip((0.30 - y) / 0.30, 0, 1) ** 1.5 * 0.55
+        bot = _np.clip((y - 0.66) / 0.34, 0, 1) ** 1.5 * 0.60
+        a = ((top + bot) * 255).astype(_np.uint8)
+        alpha = Image.fromarray(_np.repeat(a[:, None], W, axis=1), "L")
+        v = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        v.putalpha(alpha)
+        _VIGNETTE = v
+    return _VIGNETTE
+
+
 def background(img: Image.Image) -> Image.Image:
     s = max(W / img.width, H / img.height) * 1.08
     big = img.resize((int(img.width * s) + 1, int(img.height * s) + 1), Image.BILINEAR)
     l, t = (big.width - W) // 2, (big.height - H) // 2
-    bg = big.crop((l, t, l + W, t + H)).filter(ImageFilter.GaussianBlur(45))
-    return Image.blend(bg, Image.new("RGB", (W, H), (20, 20, 20)), 0.35)
+    bg = big.crop((l, t, l + W, t + H)).filter(ImageFilter.GaussianBlur(50))
+    bg = Image.blend(bg, Image.new("RGB", (W, H), (18, 18, 20)), 0.38).convert("RGBA")
+    bg.alpha_composite(_vignette())
+    return bg.convert("RGB")
+
+
+def card_shadow(img: Image.Image) -> tuple[Image.Image, tuple[int, int]]:
+    """商品卡片下方的柔和陰影（一個分鏡算一次）。"""
+    fg, (x, y) = product_frame(img, 1 + ZOOM / 2)
+    pad = 60
+    m = Image.new("L", (fg.width + pad * 2, fg.height + pad * 2), 0)
+    ImageDraw.Draw(m).rounded_rectangle((pad, pad + 18, pad + fg.width, pad + fg.height + 18),
+                                        radius=CARD_RADIUS, fill=120)
+    m = m.filter(ImageFilter.GaussianBlur(26))
+    sh = Image.new("RGBA", m.size, (0, 0, 0, 0))
+    sh.putalpha(m)
+    return sh, (x - pad, y - pad)
+
+
+_MASKS: dict[tuple[int, int], Image.Image] = {}
+
+
+def card_mask(size: tuple[int, int]) -> Image.Image:
+    if size not in _MASKS:
+        if len(_MASKS) > 64:
+            _MASKS.clear()
+        m = Image.new("L", size, 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), radius=CARD_RADIUS, fill=255)
+        _MASKS[size] = m
+    return _MASKS[size]
 
 
 def product_frame(img: Image.Image, scale: float) -> tuple[Image.Image, tuple[int, int]]:
@@ -225,13 +287,15 @@ def render_video(shots: list[ShotSpec], title: str, audio_wav: Path | None, out:
         for i, sh in enumerate(shots):
             img = load_image(sh.image)
             bg = background(img)
+            shadow, sh_pos = card_shadow(img)
+            bg.paste(shadow, sh_pos, shadow)
             n = max(1, round(sh.duration * FPS))
             for k in range(n):
                 p = k / max(1, n - 1)
                 scale = 1 + ZOOM * (p if i % 2 == 0 else 1 - p)
                 fr = bg.copy()
                 fg, pos = product_frame(img, scale)
-                fr.paste(fg, pos)
+                fr.paste(fg, pos, card_mask(fg.size))
                 fr.paste(tl, TITLE_BOX[:2], tl)
                 t = k / FPS
                 cur = next((s for s in sh.subs if s[0] <= t < s[1]), sh.subs[-1] if sh.subs and t >= sh.subs[-1][0] else None)
@@ -243,7 +307,7 @@ def render_video(shots: list[ShotSpec], title: str, audio_wav: Path | None, out:
                         fr.paste(sl, SUB_BOX[:2], sl)
                 if prev_last is not None and k < FADE_FRAMES:
                     fr = Image.blend(prev_last, fr, (k + 1) / (FADE_FRAMES + 1))
-                if cover_out and not cover_done and t_global + t >= 1.0:
+                if cover_out and not cover_done and i == 0 and k >= min(n - 1, int(FPS * 1.0)):
                     fr.save(cover_out, quality=92)
                     cover_done = True
                 proc.stdin.write(fr.tobytes())
